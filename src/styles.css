@@ -1,0 +1,350 @@
+:root {
+  --desk: #b4bec4;
+  --desk-shadow: #8f9aa2;
+  --mat: #1c3629;
+  --mat-edge: #14261d;
+  --mat-stitch: #c9d7a8;
+  --card: #e7eef3;
+  --ink: #15191d;
+  --muted: #3e4a53;
+  --line: #90a0ab;
+  --focus: #15191d;
+  --face-white: #f3f1ea;
+  --face-yellow: #e6b800;
+  --face-red: #b42334;
+  --face-orange: #e05a00;
+  --face-green: #0b8f57;
+  --face-blue: #0b4fad;
+  --sans: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, #d5dde1 0%, transparent 55%),
+    var(--desk);
+  font-family: var(--sans);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+button,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: #f7fafc;
+  border: 1px solid var(--ink);
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #fff;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+.lesson-tab:focus-visible,
+.turn-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1rem 1rem 2.5rem;
+}
+
+.mast {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: end;
+  padding: 0.4rem 0 0.9rem;
+  border-bottom: 1px solid var(--desk-shadow);
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.mast-stage {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+
+.lesson-nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0.85rem 0 1rem;
+}
+
+.lesson-tab {
+  display: flex;
+  gap: 0.45rem;
+  align-items: start;
+  text-align: left;
+  min-height: 3.1rem;
+  background: color-mix(in srgb, var(--card) 80%, white);
+}
+
+.lesson-tab.is-current {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.lesson-tab-order {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.lesson-done {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.lesson-tab.is-current .lesson-done {
+  color: #c9d7a8;
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(18rem, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.stage {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.mat {
+  background: var(--mat);
+  border: 10px solid var(--mat-edge);
+  box-shadow:
+    0 18px 0 color-mix(in srgb, var(--desk-shadow) 70%, black),
+    inset 0 0 0 1px color-mix(in srgb, var(--mat-stitch) 35%, transparent);
+  min-height: 22rem;
+  position: relative;
+}
+
+.mat::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed color-mix(in srgb, var(--mat-stitch) 55%, transparent);
+  pointer-events: none;
+}
+
+.mat-well {
+  height: min(62vh, 34rem);
+  min-height: 20rem;
+}
+
+.mat-well twisty-player {
+  width: 100%;
+  height: 100%;
+}
+
+.stage-tools,
+.hint-buttons,
+.attempt-row,
+.view-tools,
+.edit-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.turn-tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    ". u u ."
+    "l f r b"
+    ". d d .";
+  gap: 0.45rem;
+}
+
+.turn-u { grid-area: u; }
+.turn-d { grid-area: d; }
+.turn-l { grid-area: l; }
+.turn-r { grid-area: r; }
+.turn-f { grid-area: f; }
+.turn-b { grid-area: b; }
+
+.turn-face {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  background: color-mix(in srgb, var(--card) 88%, white);
+  border-left: 7px solid var(--chip);
+}
+
+.turn-face-name {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  font-family: var(--mono);
+}
+
+.turn-btn {
+  font-family: var(--mono);
+  font-weight: 600;
+  min-height: 2.4rem;
+}
+
+.notation-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.8rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  background: var(--card);
+  padding: 0.55rem 0.7rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, var(--card));
+  padding: 1rem 1.05rem 1.2rem;
+  display: grid;
+  gap: 0.75rem;
+  box-shadow: 8px 8px 0 color-mix(in srgb, var(--desk-shadow) 55%, transparent);
+}
+
+.card-kicker {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+h2 {
+  font-size: 1.35rem;
+}
+
+.objective strong {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.predict,
+.note {
+  padding: 0.45rem 0.55rem;
+  background: color-mix(in srgb, var(--mat-stitch) 28%, var(--card));
+}
+
+.complete-flag,
+.instruction,
+.hints p {
+  color: var(--ink);
+}
+
+.primary {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.scramble {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  align-self: center;
+}
+
+.demo-host {
+  height: 12rem;
+  background: var(--mat-edge);
+}
+
+.demo-host twisty-player {
+  width: 100%;
+  height: 100%;
+}
+
+.demo-block {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (max-width: 840px) {
+  .workbench,
+  .lesson-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .turn-tray {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "u d"
+      "f b"
+      "l r";
+  }
+
+  .mat-well {
+    height: 52vh;
+    min-height: 16rem;
+  }
+
+  .lesson-tab {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
