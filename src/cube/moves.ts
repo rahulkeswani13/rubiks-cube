@@ -2,7 +2,7 @@ export const FACE_TURNS = ["U", "D", "L", "R", "F", "B"] as const;
 export type FaceTurn = (typeof FACE_TURNS)[number];
 export type MoveAmount = "" | "'" | "2";
 
-export const MOVE_AMOUNTS: readonly MoveAmount[] = ["'", "", "2"];
+export const MOVE_AMOUNTS: readonly MoveAmount[] = ["", "'", "2"];
 
 export function moveString(face: FaceTurn, amount: MoveAmount): string {
   return `${face}${amount}`;

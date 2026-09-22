@@ -3,7 +3,7 @@ export type Progress = {
   lastLessonId: string;
 };
 
-const KEY = "pocket-cube-workbench-v1";
+const KEY = "pocket-cube-workbench-v2";
 
 const empty: Progress = {
   completedIds: [],

@@ -63,6 +63,10 @@ export function App() {
   const [scramble, setScramble] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [cubeReady, setCubeReady] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    document.documentElement.dataset.theme === "light" ? "light" : "dark",
+  );
 
   const lesson = lessonById(lessonId) ?? LESSONS[0];
   const ctx = useMemo(
@@ -86,6 +90,31 @@ export function App() {
       undo: current.undo || undoCount > 0,
     }));
   }, [cameraMoved, history, undoCount]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const sync = () => {
+      const stored = localStorage.getItem("pocket-cube-theme");
+      if (stored === "light" || stored === "dark") {
+        return;
+      }
+      setTheme(media.matches ? "light" : "dark");
+    };
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  function toggleTheme() {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      localStorage.setItem("pocket-cube-theme", next);
+      return next;
+    });
+  }
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -113,6 +142,7 @@ export function App() {
         setHistory(state.history);
         setCameraMoved(state.cameraMoved);
         setUndoCount(state.undoCount);
+        setCubeReady(true);
       },
     });
     adapterRef.current = adapter;
@@ -121,7 +151,7 @@ export function App() {
       adapter.dispose();
       adapterRef.current = null;
     };
-    // Mount once; lesson changes go through setSetup below.
+    // Mount once. Later lesson changes call setSetup from openLesson.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -138,7 +168,6 @@ export function App() {
     setAttemptOpen(false);
     setHintTier(0);
     setNote(null);
-    void adapterRef.current?.setSetup(lesson.setupAlg);
   }, [lesson]);
 
   useEffect(() => {
@@ -165,7 +194,7 @@ export function App() {
   }, [flags, lesson, attemptOpen]);
 
   useEffect(() => {
-    if (!lesson.complete(ctx)) {
+    if (!cubeReady || !lesson.complete(ctx)) {
       return;
     }
     if (lesson.independent && !attemptOpen) {
@@ -179,7 +208,7 @@ export function App() {
       saveProgress(next);
       return next;
     });
-  }, [ctx, lesson, attemptOpen, progress.completedIds]);
+  }, [cubeReady, ctx, lesson, attemptOpen, progress.completedIds]);
 
   useEffect(() => {
     const pattern = patternRef.current;
@@ -190,6 +219,9 @@ export function App() {
   }, [hintTier, lesson, flags, history]);
 
   async function openLesson(id: LessonId) {
+    const next = lessonById(id) ?? LESSONS[0];
+    setCubeReady(false);
+    setFlags(emptyFlags);
     setLessonId(id);
     setHintTier(0);
     setNote(null);
@@ -197,20 +229,23 @@ export function App() {
     setUndoCount(0);
     setHistory([]);
     setMeetLatch({ camera: false, quarter: false, inverse: false, undo: false });
-    if (id === "solve") {
-      setAttemptOpen(false);
+    setAttemptOpen(false);
+    if (!next.independent) {
+      void adapterRef.current?.setSetup(next.setupAlg);
     }
   }
 
   async function startAttempt() {
+    setCubeReady(false);
+    setFlags(emptyFlags);
     const nextScramble = await legal2x2Scramble();
     setScramble(nextScramble);
-    setAttemptOpen(true);
     setHintTier(0);
     setNote(null);
     hadWhite.current = false;
     hadYellow.current = false;
     await adapterRef.current?.setSetup(nextScramble);
+    setAttemptOpen(true);
   }
 
   function endAttempt() {
@@ -231,10 +266,21 @@ export function App() {
           <p className="eyebrow">Pocket cube workbench</p>
           <h1>2×2 beginner course</h1>
         </div>
-        <p className="mast-stage">
-          Lesson {lesson.order} of {LESSONS.length}
-          {done ? " · complete" : ""}
-        </p>
+        <div className="mast-side">
+          <p className="mast-stage">
+            {done ? <span className="mast-mark" aria-hidden="true" /> : null}
+            Lesson {lesson.order} of {LESSONS.length}
+            {done ? <span className="sr-only">, complete</span> : null}
+          </p>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-pressed={theme === "light"}
+            aria-label={theme === "dark" ? "Switch to light table" : "Switch to dark table"}
+          >
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+        </div>
       </header>
 
       <nav className="lesson-nav" aria-label="Lessons">
@@ -249,11 +295,11 @@ export function App() {
               type="button"
               aria-current={selected ? "page" : undefined}
             >
-              <span className="lesson-tab-order">{item.order}</span>
-              <span>
-                {item.title}
-                {complete ? <span className="lesson-done"> done</span> : null}
+              <span className={complete ? "lesson-tab-order is-complete" : "lesson-tab-order"}>
+                {item.order}
+                {complete ? <span className="sr-only">, complete</span> : null}
               </span>
+              <span>{item.title}</span>
             </button>
           );
         })}
@@ -288,19 +334,6 @@ export function App() {
               </button>
             </div>
           </div>
-          <TurnTray onMove={(move) => adapterRef.current?.applyMove(move)} />
-          {hideHelp ? (
-            <p className="notation-strip" aria-label="Notation reference">
-              <span>U top</span>
-              <span>D bottom</span>
-              <span>F front</span>
-              <span>B back</span>
-              <span>R right</span>
-              <span>L left</span>
-              <span>{"'"} other way</span>
-              <span>2 half turn</span>
-            </p>
-          ) : null}
         </section>
 
         <section className="card" aria-live="polite">
@@ -387,6 +420,7 @@ export function App() {
             </div>
           ) : null}
         </section>
+        <TurnTray onMove={(move) => adapterRef.current?.applyMove(move)} />
       </main>
     </div>
   );
