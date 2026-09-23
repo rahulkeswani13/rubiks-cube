@@ -32,7 +32,7 @@ export const LESSONS_3X3: Lesson[] = [
         return "Orbit the cube until you have seen a corner’s three colors.";
       }
       if (!ctx.quarterDone) {
-        return "Turn any face a quarter turn and watch the edges and corners travel together.";
+        return "Turn the top face one quarter and watch the bottom edges.";
       }
       if (!ctx.inverseDone) {
         return "Turn that same face the other way — the inverse of the quarter turn.";
@@ -47,7 +47,7 @@ export const LESSONS_3X3: Lesson[] = [
         return "A 3×3 has three kinds of pieces. A center is the single sticker in the middle of a face. A face turn leaves that center on the face, so the center color names the face. An edge carries two colors. A corner carries three. Drag on the cube (not the buttons) to walk around it. Pick one corner and name its three stickers, then find the edge that shares two of them.";
       }
       if (!ctx.quarterDone) {
-        return "A quarter turn takes four edges and four corners with it. The center stays on that face. The opposite face stays put. Before you press a button: will a top-face turn move the bottom edges? Try a quarter turn and look.";
+        return "A quarter turn takes four edges and four corners with it. The center stays on that face.";
       }
       if (!ctx.inverseDone) {
         return "The inverse is the same face, opposite direction. It puts those edges and corners back. Notation waits until the motion is clear: a letter is a clockwise quarter turn as you look at that face; ' is the other way.";
@@ -57,14 +57,17 @@ export const LESSONS_3X3: Lesson[] = [
       }
       return "U is the face currently on top, R the face on the right, F the face toward you, and so on. 2 means a half turn. Orbiting only changes your view; it does not turn the cube.";
     },
-    predict: "Before the first quarter turn: if you turn the top, do the bottom edges move?",
+    look: {
+      ask: "Do the bottom edges move?",
+      saw: "The bottom edges stayed put.",
+    },
     complete: (ctx) =>
       ctx.cameraMoved && ctx.quarterDone && ctx.inverseDone && ctx.undoCount > 0,
     hints: {
       concept:
         "Centers name the faces. Edges have two colors, corners have three. Drag to change the view; the colored buttons change the cube.",
       target:
-        "Find any corner and list its three colors, then use a face button, the opposite button on that same face, then Undo.",
+        "Find any corner and list its three colors, then turn the top, turn it the other way, then Undo.",
       demo: {
         setup: "",
         alg: "U U'",
@@ -84,7 +87,6 @@ export const LESSONS_3X3: Lesson[] = [
       "Bring the four white edges onto the white face so each edge’s other color matches the center beside it.",
     instruction: () =>
       "Ignore corners for now. A white edge belongs on the white face, and its second sticker must match the center of the side it sits on. White stickers in a plus sign are not enough if the sides disagree. One way there: park the white edges on the yellow face with white facing out, turn the yellow face until an edge’s side color matches a center, then give that side a half turn. This cube opens with yellow on top and that daisy already lined up. White is on the bottom.",
-    predict: "If four white edge stickers already meet, can the cross still be unsolved?",
     complete: (ctx) => ctx.flags.whiteCross,
     hints: {
       concept:
@@ -110,7 +112,6 @@ export const LESSONS_3X3: Lesson[] = [
       "Keep the white cross. Seat the four white corners so each side of that layer is one color.",
     instruction: () =>
       "The cross stays the ruler. A white corner belongs between the two side centers that match its other colors. Hold that slot at the top-right of the face toward you and repeat R U R' U' until the corner sits there with white facing the white center. The cross comes apart in the middle of the trigger and returns when the corner is in. Stop when white is a full face and the side colors of that layer match all the way around.",
-    predict: "While R U R' U' is unfinished, should the cross still look solved?",
     complete: (ctx) => ctx.flags.whiteLayer,
     hints: {
       concept:
@@ -135,8 +136,7 @@ export const LESSONS_3X3: Lesson[] = [
     objective: () =>
       "Keep the white layer on the bottom. Fill the four middle edges so each one matches the two centers it touches.",
     instruction: () =>
-      "This lesson opens with white on the bottom. Leave it there; top turns move the yellow face and do not touch the white layer. Find an edge on top that has no yellow. Turn the top until its side sticker matches the center of the face you are looking at. If it belongs in the right-hand slot, do U R U' R' U' F' U F. If it belongs on the left, do the mirror U' L' U L U F U' F'. The white layer can look wrong for a moment. It is done when every middle edge agrees with both centers beside it.",
-    predict: "Can a middle edge be in its slot and still be the wrong way around?",
+      "This lesson opens with white on the bottom. Leave it there; top turns move the yellow face and do not touch the white layer. Find an edge on top that has no yellow. Turn the top until its side sticker matches the center of the face you are looking at. If it belongs in the right-hand slot, do U R U' R' U' F' U F. If it belongs on the left, do the mirror U' L' U L U F U' F'. The white layer can look wrong for a moment. An edge can sit in its slot and still be flipped, so both colors have to match the centers beside it. It is done when every middle edge agrees with both centers beside it.",
     complete: (ctx) => ctx.flags.middleLayer,
     hints: {
       concept:
@@ -161,8 +161,7 @@ export const LESSONS_3X3: Lesson[] = [
     objective: () =>
       "Keep the first two layers. Turn the yellow edges so yellow faces up, even if those edges are in the wrong seats.",
     instruction: () =>
-      "White stays on the bottom. You are only turning yellow edges, not placing them. Look at the yellow face: a dot, an L, or a line of yellow edge stickers. Hold the line flat (left to right). If you see an L, hold it in the back-left. Then do F R U R' U' F'. Check again. A cross can take a second pass. Corners do not have to look right yet.",
-    predict: "If the yellow edges form a cross, do they already have to sit between the matching side centers?",
+      "White stays on the bottom. You are only turning yellow edges, not placing them. A yellow cross does not mean those edges already sit between the matching side centers. Look at the yellow face: a dot, an L, or a line of yellow edge stickers. Hold the line flat (left to right). If you see an L, hold it in the back-left. Then do F R U R' U' F'. Check again. A cross can take a second pass. Corners do not have to look right yet.",
     complete: (ctx) => ctx.flags.yellowCross,
     hints: {
       concept:
@@ -187,8 +186,7 @@ export const LESSONS_3X3: Lesson[] = [
     objective: () =>
       "Keep the yellow cross. Cycle the yellow edges until each one matches the side center underneath it.",
     instruction: () =>
-      "The cross can be aimed the wrong way around the yellow face. Turn the top until as many side colors as possible already match. Then cycle the ones that don’t: R2 U R U R' U' R' U' R' U R'. That walks three edges and leaves corners where they were. If one edge is still out, turn the top and run it again. Done when every yellow edge’s side color matches the center below it.",
-    predict: "After the cycle, can the cross still be a cross if the edges moved?",
+      "The cross can be aimed the wrong way around the yellow face. Turn the top until as many side colors as possible already match. Then cycle the ones that don’t: R2 U R U R' U' R' U' R' U R'. That walks three edges, keeps the cross a cross, and leaves corners where they were. If one edge is still out, turn the top and run it again. Done when every yellow edge’s side color matches the center below it.",
     complete: (ctx) => ctx.flags.yellowEdges,
     hints: {
       concept:
@@ -213,8 +211,7 @@ export const LESSONS_3X3: Lesson[] = [
     objective: () =>
       "Keep the yellow edges in place. Put each yellow corner in the slot whose two side colors match, ignoring twist.",
     instruction: () =>
-      "Ignore which way yellow points. Ask only whether this corner’s other two colors match the two side centers of this slot. The cycle U R U' L' U R' U' L walks three corners and leaves the edges where they are. If the corners are still in the wrong slots, turn only the yellow face and run the cycle again. Twist is the next lesson.",
-    predict: "Can a yellow corner sit in the right slot with yellow facing a side?",
+      "A corner can sit in the right slot with yellow facing a side. Ask only whether this corner’s other two colors match the two side centers of this slot. The cycle U R U' L' U R' U' L walks three corners and leaves the edges where they are. If the corners are still in the wrong slots, turn only the yellow face and run the cycle again. Twist is the next lesson.",
     complete: (ctx) => ctx.flags.yellowPlaced,
     hints: {
       concept:
@@ -240,7 +237,6 @@ export const LESSONS_3X3: Lesson[] = [
       "Twist each yellow corner in its slot until the whole cube is solved.",
     instruction: () =>
       "A corner can be in the right slot with yellow pointing the wrong way. Hold an unsolved yellow corner at the top-right of the face toward you and repeat R' D' R D until that yellow sticker faces up. The white layer will look shredded in the middle of the trigger; do not judge success from an in-between turn. Then turn only the yellow layer to bring the next twisted corner into that working slot. When the last corner is oriented, the layers line up. The cube is done only when every face is a solid color, from any camera angle.",
-    predict: "During R' D' R D, is a messy white layer a reason to restart?",
     complete: (ctx) => ctx.flags.solved,
     hints: {
       concept:

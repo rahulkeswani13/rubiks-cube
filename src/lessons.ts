@@ -1,5 +1,4 @@
 import type { KPattern } from "cubing/kpuzzle";
-import { invertMove } from "./cube/moves";
 import type { PhaseFlags, PreservePhase } from "./engine/predicates";
 import { sameCaseIgnoringOrientation } from "./engine/predicates";
 import { patternFromAlg } from "./engine/puzzle";
@@ -26,6 +25,16 @@ export type LessonContext = {
   attemptOpen: boolean;
 };
 
+export type Look = {
+  ask: string;
+  saw: string;
+};
+
+export type LookSlip = {
+  label: "Look" | "You saw";
+  text: string;
+};
+
 export type Lesson = {
   id: string;
   order: number;
@@ -36,7 +45,7 @@ export type Lesson = {
   preserve?: readonly PreservePhase[];
   objective: (ctx: LessonContext) => string;
   instruction: (ctx: LessonContext) => string;
-  predict?: string;
+  look?: Look;
   complete: (ctx: LessonContext) => boolean;
   hints: HintSet;
 };
@@ -53,7 +62,7 @@ export const LESSONS: Lesson[] = [
         return "Orbit the cube until you have seen a corner’s three colors.";
       }
       if (!ctx.quarterDone) {
-        return "Turn any face a quarter turn and watch those four corners travel together.";
+        return "Turn the top face one quarter and watch the bottom.";
       }
       if (!ctx.inverseDone) {
         return "Turn that same face the other way — the inverse of the quarter turn.";
@@ -68,7 +77,7 @@ export const LESSONS: Lesson[] = [
         return "A 2×2 is eight corners. Each corner is a unique trio of colors that never split apart. Drag on the cube (not the buttons) to walk around it. Pick one corner and name its three stickers.";
       }
       if (!ctx.quarterDone) {
-        return "A quarter turn takes four corners with it. The opposite face stays put. Before you press a button: will a top-face turn move the bottom stickers? Try a quarter turn and look.";
+        return "A quarter turn takes four corners with it.";
       }
       if (!ctx.inverseDone) {
         return "The inverse is the same face, opposite direction. It puts those four corners back. Notation waits until the motion is clear: a letter is a clockwise quarter turn as you look at that face; ' is the other way.";
@@ -78,8 +87,10 @@ export const LESSONS: Lesson[] = [
       }
       return "U is the face currently on top, R the face on the right, F the face toward you, and so on. 2 means a half turn. Orbiting only changes your view; it does not turn the cube.";
     },
-    predict:
-      "Before the first quarter turn: if you turn the top, do the bottom stickers move?",
+    look: {
+      ask: "Do the bottom stickers move?",
+      saw: "The bottom stickers stayed put.",
+    },
     complete: (ctx) =>
       ctx.cameraMoved &&
       ctx.quarterDone &&
@@ -89,7 +100,7 @@ export const LESSONS: Lesson[] = [
       concept:
         "You are looking at corners, not centers. Drag to change the view; the colored buttons change the cube.",
       target:
-        "Find any corner and list its three colors, then use a face button, the opposite button on that same face, then Undo.",
+        "Find any corner and list its three colors, then turn the top, turn it the other way, then Undo.",
       demo: {
         setup: "",
         alg: "U U'",
@@ -109,8 +120,6 @@ export const LESSONS: Lesson[] = [
       "Join the four white corners so white is a full face and each side of that layer is one color.",
     instruction: () =>
       "White stickers belong together. A solid white face is not enough: the two stickers on each side of that layer must be the same color, wrapping around like a belt. Place one white corner, then bring the others next to it. The four-move trigger R U R' U' lifts a white corner up from the opposite layer; repeating it walks that corner around. Stop when the corner sits beside neighbors that share its side colors.",
-    predict:
-      "If four white stickers already meet, can the layer still be unsolved?",
     complete: (ctx) => ctx.flags.whiteLayer,
     hints: {
       concept:
@@ -208,16 +217,22 @@ export function lessonById(id: string): Lesson | undefined {
   return LESSONS.find((lesson) => lesson.id === id);
 }
 
-export function hasQuarter(history: string[]): boolean {
-  return history.some((move) => !move.endsWith("2"));
+export function hasTopQuarter(history: string[]): boolean {
+  return history.some((move) => move === "U" || move === "U'");
 }
 
-export function hasInverse(history: string[]): boolean {
-  const seen = new Set(history);
-  return history.some((move) => {
-    const inverse = invertMove(move);
-    return inverse !== null && inverse !== move && seen.has(inverse);
-  });
+export function hasTopInverse(history: string[]): boolean {
+  return history.includes("U") && history.includes("U'");
+}
+
+export function lookSlip(lesson: Lesson, ctx: LessonContext): LookSlip | null {
+  if (!lesson.look || !ctx.cameraMoved || ctx.inverseDone) {
+    return null;
+  }
+  if (!ctx.quarterDone) {
+    return { label: "Look", text: lesson.look.ask };
+  }
+  return { label: "You saw", text: lesson.look.saw };
 }
 
 export function demoMatchesCurrent(current: KPattern, demo: DemoCase): boolean {

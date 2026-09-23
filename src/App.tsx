@@ -18,7 +18,7 @@ import {
   type PreservePhase,
 } from "./engine/predicates";
 import { loadProgress, markComplete, saveProgress, type Progress } from "./engine/progress";
-import { demoMatchesCurrent, hasInverse, hasQuarter } from "./lessons";
+import { demoMatchesCurrent, hasTopInverse, hasTopQuarter, lookSlip } from "./lessons";
 import { DemoCube } from "./ui/DemoCube";
 import { TurnTray } from "./ui/TurnTray";
 
@@ -85,8 +85,8 @@ export function App() {
       flags,
       history,
       cameraMoved: cameraMoved || meetLatch.camera,
-      quarterDone: meetLatch.quarter || hasQuarter(history),
-      inverseDone: meetLatch.inverse || hasInverse(history),
+      quarterDone: meetLatch.quarter || hasTopQuarter(history),
+      inverseDone: meetLatch.inverse || hasTopInverse(history),
       undoCount: Math.max(undoCount, meetLatch.undo ? 1 : 0),
       attemptOpen,
     }),
@@ -96,8 +96,8 @@ export function App() {
   useEffect(() => {
     setMeetLatch((current) => ({
       camera: current.camera || cameraMoved,
-      quarter: current.quarter || hasQuarter(history),
-      inverse: current.inverse || hasInverse(history),
+      quarter: current.quarter || hasTopQuarter(history),
+      inverse: current.inverse || hasTopInverse(history),
       undo: current.undo || undoCount > 0,
     }));
   }, [cameraMoved, history, undoCount]);
@@ -300,6 +300,7 @@ export function App() {
   }
 
   const hideHelp = Boolean(lesson.independent && attemptOpen);
+  const slip = hideHelp ? null : lookSlip(lesson, ctx);
   const done = progress.completedIds.includes(lesson.id);
   const activePuzzle = puzzleId(size);
 
@@ -376,6 +377,12 @@ export function App() {
         <section className="stage" aria-label="Virtual cube">
           <div className="mat">
             <div className="mat-well" ref={hostRef} />
+            {slip ? (
+              <p className="look-slip" aria-live="polite">
+                <span className="look-slip-label">{slip.label}</span>
+                <span>{slip.text}</span>
+              </p>
+            ) : null}
           </div>
           <div className="stage-tools">
             <div className="view-tools" role="group" aria-label="View">
@@ -410,9 +417,6 @@ export function App() {
             <strong>Now: </strong>
             {lesson.objective(ctx)}
           </p>
-          {lesson.predict && !hideHelp ? (
-            <p className="predict">{lesson.predict}</p>
-          ) : null}
           <p className="instruction">{lesson.instruction(ctx)}</p>
           {note ? <p className="note">{note}</p> : null}
           {done && !lesson.independent ? (
