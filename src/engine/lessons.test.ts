@@ -18,7 +18,12 @@ describe("lesson completion predicates", () => {
     const flags = {
       solved: true,
       whiteFace: true,
+      whiteEdgesUp: false,
+      whiteCross: false,
       whiteLayer: true,
+      middleLayer: false,
+      yellowCross: false,
+      yellowEdges: false,
       yellowPlaced: true,
       yellowTwistedOnly: false,
     };

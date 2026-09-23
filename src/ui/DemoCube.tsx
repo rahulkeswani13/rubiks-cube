@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import { TwistyPlayer } from "cubing/twisty";
+import type { CubePuzzleId } from "../cube/size";
 
 type DemoCubeProps = {
+  puzzle: CubePuzzleId;
   setup: string;
   alg: string;
   replayKey: number;
@@ -9,6 +11,7 @@ type DemoCubeProps = {
 };
 
 export function DemoCube({
+  puzzle,
   setup,
   alg,
   replayKey,
@@ -22,7 +25,7 @@ export function DemoCube({
       return;
     }
     const player = new TwistyPlayer({
-      puzzle: "2x2x2",
+      puzzle,
       experimentalSetupAlg: setup,
       alg,
       controlPanel: "none",
@@ -30,7 +33,7 @@ export function DemoCube({
       hintFacelets: "none",
       viewerLink: "none",
       experimentalDragInput: "none",
-      cameraDistance: 7,
+      cameraDistance: puzzle === "3x3x3" ? 5.6 : 7,
       tempoScale: reducedMotion ? 8 : 1,
     });
     player.setAttribute("aria-hidden", "true");
@@ -43,7 +46,7 @@ export function DemoCube({
     return () => {
       player.remove();
     };
-  }, [setup, alg, replayKey, reducedMotion]);
+  }, [puzzle, setup, alg, replayKey, reducedMotion]);
 
   return <div className="demo-host" ref={hostRef} />;
 }

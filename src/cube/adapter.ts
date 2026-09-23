@@ -1,10 +1,16 @@
 import type { KPattern } from "cubing/kpuzzle";
 import { TwistyPlayer } from "cubing/twisty";
+import type { CubePuzzleId } from "./size";
 
 const DEFAULT_ORBIT = {
   latitude: 32,
   longitude: 28,
   distance: 6.2,
+};
+
+const CAMERA_DISTANCE: Record<CubePuzzleId, number> = {
+  "2x2x2": 6.2,
+  "3x3x3": 6.55,
 };
 
 export type SettledCube = {
@@ -15,6 +21,7 @@ export type SettledCube = {
 };
 
 export type CubeAdapterOptions = {
+  puzzle: CubePuzzleId;
   onSettled: (state: SettledCube) => void;
   reducedMotion: boolean;
 };
@@ -26,6 +33,7 @@ export type CubeAdapterOptions = {
 export class CubeAdapter {
   readonly player: TwistyPlayer;
   private readonly onSettled: (state: SettledCube) => void;
+  private readonly homeDistance: number;
   private reducedMotion: boolean;
   private cameraMoved = false;
   private undoCount = 0;
@@ -43,15 +51,16 @@ export class CubeAdapter {
   constructor(host: HTMLElement, options: CubeAdapterOptions) {
     this.onSettled = options.onSettled;
     this.reducedMotion = options.reducedMotion;
+    this.homeDistance = CAMERA_DISTANCE[options.puzzle];
     this.player = new TwistyPlayer({
-      puzzle: "2x2x2",
+      puzzle: options.puzzle,
       controlPanel: "none",
       background: "none",
       hintFacelets: "none",
       viewerLink: "none",
       cameraLatitude: DEFAULT_ORBIT.latitude,
       cameraLongitude: DEFAULT_ORBIT.longitude,
-      cameraDistance: DEFAULT_ORBIT.distance,
+      cameraDistance: this.homeDistance,
       experimentalDragInput: "auto",
       experimentalMovePressInput: "none",
       tempoScale: this.reducedMotion ? 8 : 1,
@@ -124,7 +133,9 @@ export class CubeAdapter {
 
   resetView(): void {
     this.player.experimentalModel.twistySceneModel.orbitCoordinatesRequest.set({
-      ...DEFAULT_ORBIT,
+      latitude: DEFAULT_ORBIT.latitude,
+      longitude: DEFAULT_ORBIT.longitude,
+      distance: this.homeDistance,
     });
   }
 
@@ -132,7 +143,10 @@ export class CubeAdapter {
     void this.player.experimentalModel.twistySceneModel.orbitCoordinates
       .get()
       .then((orbit) => {
-        const distance = Math.min(10, Math.max(4.2, orbit.distance + delta));
+        const distance = Math.min(
+          this.homeDistance + 3.2,
+          Math.max(this.homeDistance - 2, orbit.distance + delta),
+        );
         this.player.experimentalModel.twistySceneModel.orbitCoordinatesRequest.set(
           {
             latitude: orbit.latitude,

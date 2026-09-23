@@ -1,36 +1,45 @@
+import type { PuzzleSize } from "../cube/size";
+
 export type Progress = {
   completedIds: string[];
   lastLessonId: string;
 };
 
-const KEY = "pocket-cube-workbench-v2";
+const KEY: Record<PuzzleSize, string> = {
+  "2x2": "pocket-cube-workbench-v2",
+  "3x3": "cube-workbench-3x3-v1",
+};
 
 const empty: Progress = {
   completedIds: [],
   lastLessonId: "meet",
 };
 
-export function loadProgress(): Progress {
+export function loadProgress(size: PuzzleSize): Progress {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY[size]);
     if (!raw) {
       return { ...empty, completedIds: [] };
     }
-    const parsed = JSON.parse(raw) as Partial<Progress>;
-    const completedIds = Array.isArray(parsed.completedIds)
-      ? parsed.completedIds.filter((id): id is string => typeof id === "string")
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) {
+      return { ...empty, completedIds: [] };
+    }
+    const completedRaw = "completedIds" in parsed ? parsed.completedIds : undefined;
+    const completedIds = Array.isArray(completedRaw)
+      ? completedRaw.filter((id): id is string => typeof id === "string")
       : [];
-    const lastLessonId =
-      typeof parsed.lastLessonId === "string" ? parsed.lastLessonId : "meet";
+    const lastRaw = "lastLessonId" in parsed ? parsed.lastLessonId : undefined;
+    const lastLessonId = typeof lastRaw === "string" ? lastRaw : "meet";
     return { completedIds, lastLessonId };
   } catch {
     return { ...empty, completedIds: [] };
   }
 }
 
-export function saveProgress(progress: Progress): void {
+export function saveProgress(size: PuzzleSize, progress: Progress): void {
   localStorage.setItem(
-    KEY,
+    KEY[size],
     JSON.stringify({
       completedIds: [...new Set(progress.completedIds)],
       lastLessonId: progress.lastLessonId,

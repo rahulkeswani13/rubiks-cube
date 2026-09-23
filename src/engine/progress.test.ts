@@ -8,10 +8,20 @@ afterEach(() => {
 
 describe("progress", () => {
   test("round-trips completed ids and last lesson", () => {
-    saveProgress({ completedIds: ["meet"], lastLessonId: "white-layer" });
-    expect(loadProgress()).toEqual({
+    saveProgress("2x2", { completedIds: ["meet"], lastLessonId: "white-layer" });
+    expect(loadProgress("2x2")).toEqual({
       completedIds: ["meet"],
       lastLessonId: "white-layer",
+    });
+  });
+
+  test("2x2 and 3x3 progress stay in separate stores", () => {
+    saveProgress("2x2", { completedIds: ["meet"], lastLessonId: "white-layer" });
+    saveProgress("3x3", { completedIds: ["white-cross"], lastLessonId: "middle-layer" });
+    expect(loadProgress("2x2").lastLessonId).toBe("white-layer");
+    expect(loadProgress("3x3")).toEqual({
+      completedIds: ["white-cross"],
+      lastLessonId: "middle-layer",
     });
   });
 

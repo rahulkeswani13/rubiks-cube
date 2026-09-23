@@ -125,7 +125,8 @@ button:focus-visible,
 .mast {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.8rem 1rem;
   align-items: end;
   padding: 0.15rem 0 0.85rem;
 }
@@ -146,8 +147,46 @@ h1 {
 
 .mast-side {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.7rem;
+}
+
+.size-toggle {
+  display: flex;
+}
+
+.size-option {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--on-table);
+  background: transparent;
+  border-color: var(--table-line);
+  padding: 0.45rem 0.75rem 0.32rem;
+}
+
+.size-option + .size-option {
+  margin-left: -1px;
+}
+
+.size-option.is-current {
+  background: var(--mat);
+  color: var(--paper-raised);
+  border-color: var(--mat-edge-dark);
+  position: relative;
+  z-index: 1;
+}
+
+.size-option:hover:not(:disabled):not(.is-current) {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--on-table) 55%, var(--table));
+}
+
+.size-option.is-current:hover:not(:disabled) {
+  background: var(--mat);
 }
 
 .mast-stage {
@@ -403,8 +442,9 @@ h2 {
 }
 
 .demo-host {
-  height: 12rem;
-  background: var(--mat-edge-dark);
+  height: 14rem;
+  background: var(--mat);
+  border: 8px solid var(--mat-edge-dark);
 }
 
 .demo-host twisty-player {
@@ -422,20 +462,19 @@ h2 {
     font-size: 2.4rem;
   }
 
-  .workbench,
-  .lesson-nav {
+  .workbench {
     grid-template-columns: 1fr;
   }
 
   .lesson-nav {
     display: flex;
-    gap: 0.4rem;
+    flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 0.15rem;
+    padding-bottom: 0.2rem;
   }
 
   .lesson-tab {
-    flex: 1 0 10.5rem;
+    flex: 0 0 10.5rem;
     min-height: 0;
   }
 

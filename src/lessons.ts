@@ -1,15 +1,8 @@
 import type { KPattern } from "cubing/kpuzzle";
 import { invertMove } from "./cube/moves";
-import type { PhaseFlags } from "./engine/predicates";
+import type { PhaseFlags, PreservePhase } from "./engine/predicates";
 import { sameCaseIgnoringOrientation } from "./engine/predicates";
-import { getKPuzzle, patternFromAlg } from "./engine/puzzle";
-
-export type LessonId =
-  | "meet"
-  | "white-layer"
-  | "yellow-place"
-  | "yellow-orient"
-  | "solve";
+import { patternFromAlg } from "./engine/puzzle";
 
 export type DemoCase = {
   setup: string;
@@ -34,14 +27,13 @@ export type LessonContext = {
 };
 
 export type Lesson = {
-  id: LessonId;
+  id: string;
   order: number;
   title: string;
   stage: string;
   setupAlg: string;
   independent?: boolean;
-  keepWhite?: boolean;
-  keepYellowPlaced?: boolean;
+  preserve?: readonly PreservePhase[];
   objective: (ctx: LessonContext) => string;
   instruction: (ctx: LessonContext) => string;
   predict?: string;
@@ -112,7 +104,7 @@ export const LESSONS: Lesson[] = [
     title: "Build the white layer",
     stage: "White face and matching sides",
     setupAlg: "R U F R2 U' F'",
-    keepWhite: false,
+    preserve: ["whiteLayer"],
     objective: () =>
       "Join the four white corners so white is a full face and each side of that layer is one color.",
     instruction: () =>
@@ -139,7 +131,7 @@ export const LESSONS: Lesson[] = [
     title: "Position the yellow corners",
     stage: "Right slots, any twist",
     setupAlg: "x2 U R U' L' U R' U' L x2",
-    keepWhite: true,
+    preserve: ["whiteLayer"],
     objective: () =>
       "Keep the white layer. Put each yellow corner in the slot whose two side colors match, ignoring twist.",
     instruction: () =>
@@ -164,8 +156,7 @@ export const LESSONS: Lesson[] = [
     title: "Orient the yellow corners",
     stage: "Twist until yellow faces out",
     setupAlg: "x2 R U R' U R U2 R' L' U' L U' L' U2 L x2",
-    keepWhite: true,
-    keepYellowPlaced: true,
+    preserve: ["whiteLayer", "yellowPlaced"],
     objective: () =>
       "Twist each yellow corner in its slot until the whole cube is solved, including the layer alignment.",
     instruction: () =>
@@ -229,14 +220,10 @@ export function hasInverse(history: string[]): boolean {
   });
 }
 
-export async function demoMatchesCurrent(
-  current: KPattern,
-  demo: DemoCase,
-): Promise<boolean> {
-  if (!demo.setup && !demo.alg) {
+export function demoMatchesCurrent(current: KPattern, demo: DemoCase): boolean {
+  if (!demo.alg) {
     return false;
   }
-  const kpuzzle = await getKPuzzle();
-  const target = patternFromAlg(kpuzzle, demo.setup);
+  const target = patternFromAlg(current.kpuzzle, demo.setup);
   return sameCaseIgnoringOrientation(current, target);
 }

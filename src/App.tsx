@@ -1,28 +1,36 @@
 import type { KPattern } from "cubing/kpuzzle";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { CubeAdapter } from "./cube/adapter";
-import { legal2x2Scramble } from "./cube/scramble";
+import { legalScramble } from "./cube/scramble";
+import {
+  loadSize,
+  PUZZLE_SIZES,
+  puzzleId,
+  saveSize,
+  sizeLabel,
+  type PuzzleSize,
+} from "./cube/size";
+import { courseFor, findLesson } from "./courses";
 import {
   disturbanceMessage,
   evaluatePhases,
   type PhaseFlags,
+  type PreservePhase,
 } from "./engine/predicates";
 import { loadProgress, markComplete, saveProgress, type Progress } from "./engine/progress";
-import {
-  demoMatchesCurrent,
-  hasInverse,
-  hasQuarter,
-  LESSONS,
-  lessonById,
-  type LessonId,
-} from "./lessons";
+import { demoMatchesCurrent, hasInverse, hasQuarter } from "./lessons";
 import { DemoCube } from "./ui/DemoCube";
 import { TurnTray } from "./ui/TurnTray";
 
 const emptyFlags: PhaseFlags = {
   solved: false,
   whiteFace: false,
+  whiteEdgesUp: false,
+  whiteCross: false,
   whiteLayer: false,
+  middleLayer: false,
+  yellowCross: false,
+  yellowEdges: false,
   yellowPlaced: false,
   yellowTwistedOnly: false,
 };
@@ -35,17 +43,16 @@ export function App() {
   const hostRef = useRef<HTMLDivElement>(null);
   const adapterRef = useRef<CubeAdapter | null>(null);
   const patternRef = useRef<KPattern | null>(null);
-  const hadWhite = useRef(false);
-  const hadYellow = useRef(false);
+  const achieved = useRef<Partial<Record<PreservePhase, boolean>>>({});
+  const sizeButtonRef = useRef<Record<PuzzleSize, HTMLButtonElement | null>>({
+    "2x2": null,
+    "3x3": null,
+  });
+  const currentTabRef = useRef<HTMLButtonElement | null>(null);
 
-  const [progress, setProgress] = useState<Progress>(() =>
-    typeof localStorage === "undefined"
-      ? { completedIds: [], lastLessonId: "meet" }
-      : loadProgress(),
-  );
-  const [lessonId, setLessonId] = useState<LessonId>(
-    () => (lessonById(progress.lastLessonId)?.id ?? "meet") as LessonId,
-  );
+  const [size, setSize] = useState(loadSize);
+  const [progress, setProgress] = useState<Progress>(() => loadProgress(size));
+  const [lessonId, setLessonId] = useState(() => findLesson(size, progress.lastLessonId).id);
   const [flags, setFlags] = useState<PhaseFlags>(emptyFlags);
   const [history, setHistory] = useState<string[]>([]);
   const [cameraMoved, setCameraMoved] = useState(false);
@@ -68,7 +75,11 @@ export function App() {
     document.documentElement.dataset.theme === "light" ? "light" : "dark",
   );
 
-  const lesson = lessonById(lessonId) ?? LESSONS[0];
+  const course = courseFor(size);
+  const lesson = findLesson(size, lessonId);
+  const lessonRef = useRef(lesson);
+  lessonRef.current = lesson;
+
   const ctx = useMemo(
     () => ({
       flags,
@@ -94,6 +105,14 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  useEffect(() => {
+    document.title = `${sizeLabel(size)} beginner course`;
+  }, [size]);
+
+  useEffect(() => {
+    currentTabRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [lessonId, size]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: light)");
@@ -134,11 +153,11 @@ export function App() {
       return;
     }
     const adapter = new CubeAdapter(host, {
+      puzzle: puzzleId(size),
       reducedMotion: prefersReducedMotion(),
       onSettled: (state) => {
         patternRef.current = state.pattern;
-        const nextFlags = evaluatePhases(state.pattern);
-        setFlags(nextFlags);
+        setFlags(evaluatePhases(state.pattern));
         setHistory(state.history);
         setCameraMoved(state.cameraMoved);
         setUndoCount(state.undoCount);
@@ -146,52 +165,47 @@ export function App() {
       },
     });
     adapterRef.current = adapter;
-    void adapter.setSetup(lesson.setupAlg);
+    void adapter.setSetup(lessonRef.current.setupAlg);
     return () => {
       adapter.dispose();
       adapterRef.current = null;
     };
-    // Mount once. Later lesson changes call setSetup from openLesson.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [size]);
 
   useEffect(() => {
-    saveProgress({ ...progress, lastLessonId: lessonId });
-  }, [progress, lessonId]);
+    saveProgress(size, { ...progress, lastLessonId: lessonId });
+  }, [progress, lessonId, size]);
 
   useEffect(() => {
     if (lesson.independent) {
       return;
     }
-    hadWhite.current = false;
-    hadYellow.current = false;
+    achieved.current = {};
     setAttemptOpen(false);
     setHintTier(0);
     setNote(null);
   }, [lesson]);
 
   useEffect(() => {
-    if (flags.whiteLayer) {
-      hadWhite.current = true;
+    const phases = lesson.preserve ?? [];
+    for (const phase of phases) {
+      if (flags[phase]) {
+        achieved.current[phase] = true;
+      }
     }
-    if (flags.yellowPlaced) {
-      hadYellow.current = true;
+    if (lesson.independent) {
+      return;
     }
-    if (lesson.keepWhite) {
-      setNote(
-        disturbanceMessage("whiteLayer", flags, hadWhite.current),
-      );
-    } else if (lesson.keepYellowPlaced) {
-      setNote(
-        disturbanceMessage("yellowPlaced", flags, hadYellow.current) ??
-          disturbanceMessage("whiteLayer", flags, hadWhite.current),
-      );
-    } else if (lesson.id === "white-layer" && hadWhite.current && !flags.whiteLayer) {
-      setNote(disturbanceMessage("whiteLayer", flags, true));
-    } else if (!(lesson.independent && attemptOpen)) {
-      setNote(null);
+    let nextNote: string | null = null;
+    for (const phase of phases) {
+      const message = disturbanceMessage(phase, flags, achieved.current[phase] === true);
+      if (message) {
+        nextNote = message;
+        break;
+      }
     }
-  }, [flags, lesson, attemptOpen]);
+    setNote(nextNote);
+  }, [flags, lesson]);
 
   useEffect(() => {
     if (!cubeReady || !lesson.complete(ctx)) {
@@ -205,24 +219,23 @@ export function App() {
     }
     setProgress((current) => {
       const next = markComplete(current, lesson.id);
-      saveProgress(next);
+      saveProgress(size, next);
       return next;
     });
-  }, [cubeReady, ctx, lesson, attemptOpen, progress.completedIds]);
+  }, [cubeReady, ctx, lesson, attemptOpen, progress.completedIds, size]);
 
   useEffect(() => {
     const pattern = patternRef.current;
     if (!pattern || hintTier < 3) {
       return;
     }
-    void demoMatchesCurrent(pattern, lesson.hints.demo).then(setDemoOk);
+    setDemoOk(demoMatchesCurrent(pattern, lesson.hints.demo));
   }, [hintTier, lesson, flags, history]);
 
-  async function openLesson(id: LessonId) {
-    const next = lessonById(id) ?? LESSONS[0];
+  function resetPracticeState() {
+    achieved.current = {};
     setCubeReady(false);
     setFlags(emptyFlags);
-    setLessonId(id);
     setHintTier(0);
     setNote(null);
     setCameraMoved(false);
@@ -230,20 +243,50 @@ export function App() {
     setHistory([]);
     setMeetLatch({ camera: false, quarter: false, inverse: false, undo: false });
     setAttemptOpen(false);
+    setDemoOk(false);
+  }
+
+  function openLesson(id: string) {
+    const next = findLesson(size, id);
+    resetPracticeState();
+    setLessonId(next.id);
     if (!next.independent) {
       void adapterRef.current?.setSetup(next.setupAlg);
     }
   }
 
+  function chooseSize(next: PuzzleSize) {
+    if (next === size) {
+      return;
+    }
+    const saved = loadProgress(next);
+    const nextLesson = findLesson(next, saved.lastLessonId);
+    saveSize(next);
+    resetPracticeState();
+    setScramble("");
+    setSize(next);
+    setProgress(saved);
+    setLessonId(nextLesson.id);
+  }
+
+  function onSizeKey(event: KeyboardEvent<HTMLButtonElement>, option: PuzzleSize) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+      return;
+    }
+    event.preventDefault();
+    const next: PuzzleSize = option === "2x2" ? "3x3" : "2x2";
+    chooseSize(next);
+    sizeButtonRef.current[next]?.focus();
+  }
+
   async function startAttempt() {
     setCubeReady(false);
     setFlags(emptyFlags);
-    const nextScramble = await legal2x2Scramble();
+    const nextScramble = await legalScramble(size);
     setScramble(nextScramble);
     setHintTier(0);
     setNote(null);
-    hadWhite.current = false;
-    hadYellow.current = false;
+    achieved.current = {};
     await adapterRef.current?.setSetup(nextScramble);
     setAttemptOpen(true);
   }
@@ -258,18 +301,41 @@ export function App() {
 
   const hideHelp = Boolean(lesson.independent && attemptOpen);
   const done = progress.completedIds.includes(lesson.id);
+  const activePuzzle = puzzleId(size);
 
   return (
     <div className="page">
       <header className="mast">
         <div>
-          <p className="eyebrow">Pocket cube workbench</p>
-          <h1>2×2 beginner course</h1>
+          <p className="eyebrow">Cube workbench</p>
+          <h1>{sizeLabel(size)} beginner course</h1>
         </div>
         <div className="mast-side">
+          <div className="size-toggle" role="radiogroup" aria-label="Cube size">
+            {PUZZLE_SIZES.map((option) => {
+              const selected = option === size;
+              return (
+                <button
+                  key={option}
+                  ref={(node) => {
+                    sizeButtonRef.current[option] = node;
+                  }}
+                  className={selected ? "size-option is-current" : "size-option"}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => chooseSize(option)}
+                  onKeyDown={(event) => onSizeKey(event, option)}
+                >
+                  {sizeLabel(option)}
+                </button>
+              );
+            })}
+          </div>
           <p className="mast-stage">
             {done ? <span className="mast-mark" aria-hidden="true" /> : null}
-            Lesson {lesson.order} of {LESSONS.length}
+            Lesson {lesson.order} of {course.length}
             {done ? <span className="sr-only">, complete</span> : null}
           </p>
           <button
@@ -284,14 +350,15 @@ export function App() {
       </header>
 
       <nav className="lesson-nav" aria-label="Lessons">
-        {LESSONS.map((item) => {
+        {course.map((item) => {
           const selected = item.id === lesson.id;
           const complete = progress.completedIds.includes(item.id);
           return (
             <button
               className={selected ? "lesson-tab is-current" : "lesson-tab"}
               key={item.id}
-              onClick={() => void openLesson(item.id)}
+              ref={selected ? currentTabRef : undefined}
+              onClick={() => openLesson(item.id)}
               type="button"
               aria-current={selected ? "page" : undefined}
             >
@@ -399,6 +466,7 @@ export function App() {
                   <div className="demo-block">
                     <p>{lesson.hints.demo.caption}</p>
                     <DemoCube
+                      puzzle={activePuzzle}
                       alg={lesson.hints.demo.alg}
                       reducedMotion={reducedMotion}
                       replayKey={replayKey}
