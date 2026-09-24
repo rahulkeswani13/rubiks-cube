@@ -1,5 +1,7 @@
 # Interactive 2×2 Cube Learning Site
 
+> Launch work follows [cube-site-upgrade.md](cube-site-upgrade.md). Where the two files disagree, that file wins.
+
 ## Outcome and boundaries
 
 Build a public, beginner-friendly website where someone with no cubing knowledge learns to solve a 2×2 Rubik's Cube on a virtual cube, then completes a fresh scramble without lesson-specific help. Success means an independent solve, not merely finishing guided screens.
