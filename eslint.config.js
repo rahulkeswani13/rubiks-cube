@@ -9,7 +9,7 @@ export default tseslint.config(
   reactHooks.configs.flat.recommended,
   {
     rules: {
-      // The lesson session still writes state from effects. Phase B moves that into lessonReducer.
+      // The cube hook writes refs during render, and the pages mirror media and demo state from effects.
       "react-hooks/refs": "off",
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/exhaustive-deps": "error",

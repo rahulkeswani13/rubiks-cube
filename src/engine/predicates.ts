@@ -22,6 +22,19 @@ export type PhaseFlags = {
   yellowTwistedOnly: boolean;
 };
 
+export const emptyFlags: PhaseFlags = {
+  solved: false,
+  whiteFace: false,
+  whiteEdgesUp: false,
+  whiteCross: false,
+  whiteLayer: false,
+  middleLayer: false,
+  yellowCross: false,
+  yellowEdges: false,
+  yellowPlaced: false,
+  yellowTwistedOnly: false,
+};
+
 const U_SHIFTS = [
   [0, 1, 2, 3],
   [1, 2, 3, 0],

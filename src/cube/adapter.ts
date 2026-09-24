@@ -1,5 +1,4 @@
 import type { KPattern } from "cubing/kpuzzle";
-import { TwistyPlayer } from "cubing/twisty";
 import type { CubePuzzleId } from "./size";
 
 const DEFAULT_ORBIT = {
@@ -13,17 +12,28 @@ const CAMERA_DISTANCE: Record<CubePuzzleId, number> = {
   "3x3x3": 6.55,
 };
 
+type TwistyPlayer = import("cubing/twisty").TwistyPlayer;
+type StickeringMask = string | { orbits: Record<string, unknown> };
+
 export type SettledCube = {
   pattern: KPattern;
   history: string[];
   cameraMoved: boolean;
   undoCount: number;
+  lastMoveAt: number | null;
 };
 
 export type CubeAdapterOptions = {
   puzzle: CubePuzzleId;
   onSettled: (state: SettledCube) => void;
   reducedMotion: boolean;
+  setupAlg?: string;
+};
+
+type Orbit = {
+  latitude: number;
+  longitude: number;
+  distance: number;
 };
 
 /**
@@ -37,22 +47,20 @@ export class CubeAdapter {
   private reducedMotion: boolean;
   private cameraMoved = false;
   private undoCount = 0;
+  private lastMoveAt: number | null = null;
   private moveLog: string[] = [];
   private disposed = false;
   private generation = 0;
+  private spinFrame = 0;
   private readonly onPattern: (pattern: KPattern) => void;
-  private readonly onOrbit: (orbit: {
-    latitude: number;
-    longitude: number;
-    distance: number;
-  }) => void;
+  private readonly onOrbit: (orbit: Orbit) => void;
   private readonly onMoves: (info: { currentMoves: unknown[] }) => void;
 
-  constructor(host: HTMLElement, options: CubeAdapterOptions) {
+  constructor(host: HTMLElement, options: CubeAdapterOptions, Player: new (config: object) => TwistyPlayer) {
     this.onSettled = options.onSettled;
     this.reducedMotion = options.reducedMotion;
     this.homeDistance = CAMERA_DISTANCE[options.puzzle];
-    this.player = new TwistyPlayer({
+    this.player = new Player({
       puzzle: options.puzzle,
       controlPanel: "none",
       background: "none",
@@ -107,6 +115,7 @@ export class CubeAdapter {
   }
 
   applyMove(move: string): void {
+    this.lastMoveAt = performance.now();
     this.moveLog.push(move);
     this.player.experimentalAddMove(move, { cancel: { directional: "none" } });
     if (this.reducedMotion) {
@@ -121,6 +130,10 @@ export class CubeAdapter {
     if (this.reducedMotion) {
       this.player.jumpToEnd();
     }
+  }
+
+  restart(): void {
+    this.resetToSetup();
   }
 
   resetToSetup(): void {
@@ -140,21 +153,59 @@ export class CubeAdapter {
   }
 
   zoom(delta: number): void {
-    void this.player.experimentalModel.twistySceneModel.orbitCoordinates
-      .get()
-      .then((orbit) => {
-        const distance = Math.min(
-          this.homeDistance + 3.2,
-          Math.max(this.homeDistance - 2, orbit.distance + delta),
-        );
-        this.player.experimentalModel.twistySceneModel.orbitCoordinatesRequest.set(
-          {
-            latitude: orbit.latitude,
-            longitude: orbit.longitude,
-            distance,
-          },
-        );
+    void this.readOrbit().then((orbit) => {
+      const distance = Math.min(
+        this.homeDistance + 3.2,
+        Math.max(this.homeDistance - 2, orbit.distance + delta),
+      );
+      this.writeOrbit({ ...orbit, distance });
+    });
+  }
+
+  orbitBy(dLat: number, dLon: number): void {
+    void this.readOrbit().then((orbit) => {
+      const latitude = Math.max(-89, Math.min(89, orbit.latitude + dLat));
+      this.writeOrbit({
+        latitude,
+        longitude: orbit.longitude + dLon,
+        distance: orbit.distance,
       });
+      this.cameraMoved = true;
+      void this.emitIfSettled();
+    });
+  }
+
+  celebrateSpin(): void {
+    if (this.reducedMotion) {
+      return;
+    }
+    const started = performance.now();
+    void this.readOrbit().then((orbit) => {
+      const from = orbit.longitude;
+      const step = (now: number) => {
+        if (this.disposed) {
+          return;
+        }
+        const t = Math.min(1, (now - started) / 900);
+        const eased = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+        this.writeOrbit({
+          latitude: orbit.latitude,
+          longitude: from + 360 * eased,
+          distance: orbit.distance,
+        });
+        if (t < 1) {
+          this.spinFrame = requestAnimationFrame(step);
+        }
+      };
+      this.spinFrame = requestAnimationFrame(step);
+    });
+  }
+
+  setMask(mask: StickeringMask | null): void {
+    if (mask === null) {
+      return;
+    }
+    this.player.experimentalStickeringMaskOrbits = mask as never;
   }
 
   dispose(): void {
@@ -162,16 +213,21 @@ export class CubeAdapter {
       return;
     }
     this.disposed = true;
-    this.player.experimentalModel.currentPattern.removeFreshListener(
-      this.onPattern,
-    );
-    this.player.experimentalModel.currentMoveInfo.removeFreshListener(
-      this.onMoves,
-    );
+    cancelAnimationFrame(this.spinFrame);
+    this.player.experimentalModel.currentPattern.removeFreshListener(this.onPattern);
+    this.player.experimentalModel.currentMoveInfo.removeFreshListener(this.onMoves);
     this.player.experimentalModel.twistySceneModel.orbitCoordinates.removeFreshListener(
       this.onOrbit,
     );
     this.player.remove();
+  }
+
+  private readOrbit(): Promise<Orbit> {
+    return this.player.experimentalModel.twistySceneModel.orbitCoordinates.get();
+  }
+
+  private writeOrbit(orbit: Orbit): void {
+    this.player.experimentalModel.twistySceneModel.orbitCoordinatesRequest.set(orbit);
   }
 
   private async emitIfSettled(generation = this.generation): Promise<void> {
@@ -194,6 +250,19 @@ export class CubeAdapter {
       history,
       cameraMoved: this.cameraMoved,
       undoCount: this.undoCount,
+      lastMoveAt: this.lastMoveAt,
     });
   }
+}
+
+export async function createCubeAdapter(
+  host: HTMLElement,
+  options: CubeAdapterOptions,
+): Promise<CubeAdapter> {
+  const { TwistyPlayer } = await import("cubing/twisty");
+  const adapter = new CubeAdapter(host, options, TwistyPlayer);
+  if (options.setupAlg !== undefined) {
+    await adapter.setSetup(options.setupAlg);
+  }
+  return adapter;
 }

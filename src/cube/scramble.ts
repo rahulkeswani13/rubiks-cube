@@ -1,4 +1,3 @@
-import { randomScrambleForEvent } from "cubing/scramble";
 import type { PuzzleSize } from "./size";
 
 const SCRAMBLE_EVENT = {
@@ -7,6 +6,7 @@ const SCRAMBLE_EVENT = {
 } as const;
 
 export async function legalScramble(size: PuzzleSize): Promise<string> {
+  const { randomScrambleForEvent } = await import("cubing/scramble");
   const alg = await randomScrambleForEvent(SCRAMBLE_EVENT[size]);
   return String(alg);
 }

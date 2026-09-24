@@ -64,14 +64,9 @@ function preloadBarlow(): Plugin {
 
 export default defineConfig({
   plugins: [react(), preloadBarlow()],
-  base: "./",
+  base: "/",
   worker: {
     format: "es",
-  },
-  optimizeDeps: {
-    esbuildOptions: {
-      target: "es2022",
-    },
   },
   build: {
     target: "es2022",

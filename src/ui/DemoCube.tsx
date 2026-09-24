@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { TwistyPlayer } from "cubing/twisty";
 import type { CubePuzzleId } from "../cube/size";
 
 type DemoCubeProps = {
@@ -24,27 +23,38 @@ export function DemoCube({
     if (!host || !alg) {
       return;
     }
-    const player = new TwistyPlayer({
-      puzzle,
-      experimentalSetupAlg: setup,
-      alg,
-      controlPanel: "none",
-      background: "none",
-      hintFacelets: "none",
-      viewerLink: "none",
-      experimentalDragInput: "none",
-      cameraDistance: puzzle === "3x3x3" ? 5.6 : 7,
-      tempoScale: reducedMotion ? 8 : 1,
+    const lifetime: { cancelled: boolean; player: { remove: () => void } | null } = {
+      cancelled: false,
+      player: null,
+    };
+    void import("cubing/twisty").then(({ TwistyPlayer }) => {
+      if (lifetime.cancelled) {
+        return;
+      }
+      const player = new TwistyPlayer({
+        puzzle,
+        experimentalSetupAlg: setup,
+        alg,
+        controlPanel: "none",
+        background: "none",
+        hintFacelets: "none",
+        viewerLink: "none",
+        experimentalDragInput: "none",
+        cameraDistance: puzzle === "3x3x3" ? 5.6 : 7,
+        tempoScale: reducedMotion ? 8 : 1,
+      });
+      lifetime.player = player;
+      player.setAttribute("aria-hidden", "true");
+      host.replaceChildren(player);
+      if (reducedMotion) {
+        player.jumpToEnd();
+      } else {
+        player.play();
+      }
     });
-    player.setAttribute("aria-hidden", "true");
-    host.replaceChildren(player);
-    if (reducedMotion) {
-      player.jumpToEnd();
-    } else {
-      player.play();
-    }
     return () => {
-      player.remove();
+      lifetime.cancelled = true;
+      lifetime.player?.remove();
     };
   }, [puzzle, setup, alg, replayKey, reducedMotion]);
 
