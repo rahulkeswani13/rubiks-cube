@@ -465,29 +465,28 @@ export function App() {
               </div>
               {hintTier >= 1 ? <p>{lesson.hints.concept}</p> : null}
               {hintTier >= 2 ? <p>{lesson.hints.target}</p> : null}
-              {hintTier >= 3 ? (
-                demoOk && lesson.hints.demo.alg ? (
-                  <div className="demo-block">
-                    <p>{lesson.hints.demo.caption}</p>
-                    <DemoCube
-                      puzzle={activePuzzle}
-                      alg={lesson.hints.demo.alg}
-                      reducedMotion={reducedMotion}
-                      replayKey={replayKey}
-                      setup={lesson.hints.demo.setup}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setReplayKey((value) => value + 1)}
-                    >
-                      Replay example
-                    </button>
-                  </div>
-                ) : (
-                  <p className="note">
-                    This example starts from a different case than your cube. Undo toward the lesson checkpoint or restart the cube, then ask for the example again. It is not the exact next move from here.
+              {hintTier >= 3 && lesson.hints.demo.alg ? (
+                <div className="demo-block">
+                  <p>
+                    {demoOk
+                      ? "This matches your cube: these are your next moves"
+                      : "Sample case, not your cube"}
                   </p>
-                )
+                  <p>{lesson.hints.demo.caption}</p>
+                  <DemoCube
+                    puzzle={activePuzzle}
+                    alg={lesson.hints.demo.alg}
+                    reducedMotion={reducedMotion}
+                    replayKey={replayKey}
+                    setup={lesson.hints.demo.setup}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setReplayKey((value) => value + 1)}
+                  >
+                    Replay example
+                  </button>
+                </div>
               ) : null}
             </div>
           ) : null}

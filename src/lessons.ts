@@ -127,7 +127,7 @@ export const LESSONS: Lesson[] = [
       target:
         "Hold any white corner. The slot it belongs in is the one where its other two colors match the sides already built.",
       demo: {
-        setup: "R'",
+        setup: "U R U' R' U R U' R'",
         alg: "R U R' U' R U R' U'",
         caption:
           "The same four moves, twice. Watch one white corner climb and travel. This is a motion, not a promise that your next turn matches it.",
