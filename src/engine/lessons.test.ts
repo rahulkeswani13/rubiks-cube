@@ -4,7 +4,21 @@ import { getKPuzzle, patternFromAlg } from "./puzzle";
 import { LESSONS, hasTopInverse, hasTopQuarter, lookSlip } from "../lessons";
 import { LESSONS_3X3 } from "../lessons-3x3";
 
+const emptyFlags = {
+  solved: false,
+  whiteFace: false,
+  whiteEdgesUp: false,
+  whiteCross: false,
+  whiteLayer: false,
+  middleLayer: false,
+  yellowCross: false,
+  yellowEdges: false,
+  yellowPlaced: false,
+  yellowTwistedOnly: false,
+};
+
 const emptyCtx = {
+  flags: emptyFlags,
   history: [] as string[],
   cameraMoved: false,
   quarterDone: false,
@@ -96,11 +110,35 @@ describe("lesson completion predicates", () => {
     ).toBeNull();
 
     const asking = { ...base, cameraMoved: true };
-    expect(meet.instruction(asking)).not.toMatch(/stayed put|bottom stickers move/i);
-    expect(LESSONS_3X3[0].instruction(asking)).not.toMatch(/stayed put|bottom edges move/i);
+    expect(meet.steps(asking).join(" ")).not.toMatch(/stayed put|bottom stickers move/i);
+    expect(LESSONS_3X3[0].steps(asking).join(" ")).not.toMatch(/stayed put|bottom edges move/i);
     expect(lookSlip(LESSONS_3X3[0], asking)?.text).toBe("Do the bottom edges move?");
     expect(LESSONS.some((lesson) => lesson.id !== "meet" && lesson.look)).toBe(false);
     expect(LESSONS_3X3.some((lesson) => lesson.id !== "meet" && lesson.look)).toBe(false);
+  });
+
+  test("lesson sentences stay under twenty words and skip simply or just", () => {
+    const contexts = [
+      emptyCtx,
+      { ...emptyCtx, cameraMoved: true },
+      { ...emptyCtx, cameraMoved: true, quarterDone: true },
+      { ...emptyCtx, cameraMoved: true, quarterDone: true, inverseDone: true },
+      { ...emptyCtx, cameraMoved: true, quarterDone: true, inverseDone: true, undoCount: 1 },
+      { ...emptyCtx, attemptOpen: true },
+    ];
+    for (const lesson of [...LESSONS, ...LESSONS_3X3]) {
+      expect(lesson.why).not.toMatch(/\b(simply|just)\b/i);
+      for (const ctx of contexts) {
+        const withFlags = { ...ctx, flags: emptyFlags };
+        for (const text of [lesson.goal(withFlags), ...lesson.steps(withFlags), lesson.why]) {
+          expect(text).not.toMatch(/\b(simply|just)\b/i);
+          for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+            const words = sentence.trim().split(/\s+/).filter(Boolean);
+            expect(words.length, `${lesson.id}: ${sentence}`).toBeLessThanOrEqual(20);
+          }
+        }
+      }
+    }
   });
 
   test("independent solve only counts during an open attempt", async () => {

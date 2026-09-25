@@ -56,6 +56,16 @@ function hasWhiteFace(pattern: KPattern): boolean {
   return [0, 1, 2, 3].every((index) => pieces[index] < 4 && orientation[index] === 0);
 }
 
+export function patternWithWhiteLayer(pattern: KPattern): KPattern | null {
+  for (const alg of ORIENTATION_ALGS) {
+    const oriented = alg ? pattern.applyAlg(alg) : pattern;
+    if (hasWhiteLayer(oriented)) {
+      return oriented;
+    }
+  }
+  return null;
+}
+
 function hasWhiteLayer(pattern: KPattern): boolean {
   const { pieces } = corners(pattern);
   return hasWhiteFace(pattern) && isCyclicU(pieces.slice(0, 4));
@@ -125,7 +135,7 @@ function centersHome(pattern: KPattern): boolean {
   return [0, 1, 2, 3, 4, 5].every((index) => pieces[index] === index);
 }
 
-function homeOrientation(pattern: KPattern): KPattern | null {
+export function homeOrientation(pattern: KPattern): KPattern | null {
   for (const alg of ORIENTATION_ALGS) {
     const oriented = alg ? pattern.applyAlg(alg) : pattern;
     if (centersHome(oriented)) {

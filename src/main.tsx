@@ -8,9 +8,16 @@ import "@fontsource/barlow-condensed/latin-600.css";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
-import "./styles.css";
+import { applyFaceColors } from "./cube/palette";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/layout.css";
+import "./styles/components.css";
 
-if (import.meta.env.PROD) {
+applyFaceColors();
+
+const host = window.location.hostname;
+if (import.meta.env.PROD && host !== "localhost" && host !== "127.0.0.1") {
   inject();
 }
 

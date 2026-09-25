@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { emptyFlags, evaluatePhases, type PhaseFlags } from "../engine/predicates";
 import type { KPattern } from "cubing/kpuzzle";
-import { createCubeAdapter, type CubeAdapter, type SettledCube } from "./adapter";
+import type { CubeAdapter, SettledCube } from "./adapter";
+import type { StickeringMask } from "./masks";
 import { puzzleId, type PuzzleSize } from "./size";
+import { supportsWebGL } from "./webgl";
 
 export type CubeApi = {
   applyMove: (move: string) => void;
@@ -12,9 +14,10 @@ export type CubeApi = {
   zoom: (delta: number) => void;
   resetView: () => void;
   orbitBy: (dLat: number, dLon: number) => void;
-  setMask: (mask: string | { orbits: Record<string, unknown> } | null) => void;
+  setMask: (mask: StickeringMask | null) => void;
   celebrateSpin: () => void;
   setReducedMotion: (value: boolean) => void;
+  getScene: () => import("./adapter").CubeScene | null;
 };
 
 function prefersReducedMotion(): boolean {
@@ -39,45 +42,60 @@ export function useCube(
   const [cameraMoved, setCameraMoved] = useState(false);
   const [undoCount, setUndoCount] = useState(0);
   const [lastMoveAt, setLastMoveAt] = useState<number | null>(null);
+  const [webgl] = useState(supportsWebGL);
 
   onSettledRef.current = options?.onSettled;
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) {
+    if (!webgl) {
       return;
     }
     let adapter: CubeAdapter | null = null;
     let cancelled = false;
-    void createCubeAdapter(host, {
-      puzzle: puzzleId(size),
-      reducedMotion: prefersReducedMotion(),
-      setupAlg: setupRef.current,
-      onSettled: (state) => {
-        setReady(true);
-        setPattern(state.pattern);
-        setFlags(evaluatePhases(state.pattern));
-        setHistory(state.history);
-        setCameraMoved(state.cameraMoved);
-        setUndoCount(state.undoCount);
-        setLastMoveAt(state.lastMoveAt);
-        onSettledRef.current?.(state);
-      },
-    }).then((created) => {
+    let wait = 0;
+    const boot = () => {
       if (cancelled) {
-        created.dispose();
         return;
       }
-      adapter = created;
-      adapterRef.current = created;
-    });
+      const node = hostRef.current;
+      if (!node) {
+        wait = window.setTimeout(boot, 50);
+        return;
+      }
+      void import("./adapter").then(({ createCubeAdapter }) =>
+        createCubeAdapter(node, {
+          puzzle: puzzleId(size),
+          reducedMotion: prefersReducedMotion(),
+          setupAlg: setupRef.current,
+          onSettled: (state) => {
+            setReady(true);
+            setPattern(state.pattern);
+            setFlags(evaluatePhases(state.pattern));
+            setHistory(state.history);
+            setCameraMoved(state.cameraMoved);
+            setUndoCount(state.undoCount);
+            setLastMoveAt(state.lastMoveAt);
+            onSettledRef.current?.(state);
+          },
+        }),
+      ).then((created) => {
+        if (cancelled) {
+          created.dispose();
+          return;
+        }
+        adapter = created;
+        adapterRef.current = created;
+      });
+    };
+    boot();
     return () => {
       cancelled = true;
+      window.clearTimeout(wait);
       adapter?.dispose();
       adapterRef.current = null;
       setReady(false);
     };
-  }, [hostRef, size]);
+  }, [hostRef, size, webgl]);
 
   const api = useMemo<CubeApi>(() => {
     return {
@@ -94,8 +112,9 @@ export function useCube(
       setMask: (mask) => adapterRef.current?.setMask(mask),
       celebrateSpin: () => adapterRef.current?.celebrateSpin(),
       setReducedMotion: (value) => adapterRef.current?.setReducedMotion(value),
+      getScene: () => adapterRef.current?.getScene() ?? null,
     };
   }, []);
 
-  return { ready, pattern, flags, history, cameraMoved, undoCount, lastMoveAt, api };
+  return { ready, webgl, pattern, flags, history, cameraMoved, undoCount, lastMoveAt, api };
 }

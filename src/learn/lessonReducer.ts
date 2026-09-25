@@ -198,9 +198,12 @@ function settle(
   if (next.progress.completedIds.includes(lesson.id)) {
     return next;
   }
+  const completed = markComplete(next.progress, lesson.id);
   return {
     ...next,
-    progress: markComplete(next.progress, lesson.id),
+    progress: lesson.independent
+      ? { ...completed, graduatedAt: new Date().toISOString() }
+      : completed,
     justCompleted: true,
   };
 }

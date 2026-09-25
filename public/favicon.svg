@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Cube">
+  <rect width="32" height="32" fill="#12824E" />
+  <polygon points="16,5 27,11 16,17 5,11" fill="#F5F3EC" />
+  <polygon points="5,11 16,17 16,27 5,21" fill="#F07C24" />
+  <polygon points="16,17 27,11 27,21 16,27" fill="#34B05F" />
+  <path d="M16 5 L27 11 L27 21 L16 27 L5 21 L5 11 Z M5 11 L16 17 L27 11 M16 17 L16 27" fill="none" stroke="#1A1814" stroke-width="1.2" />
+</svg>

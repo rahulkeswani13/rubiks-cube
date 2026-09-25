@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { LESSONS_3X3 } from "../lessons-3x3";
 import { getKPuzzle, patternFromAlg } from "./puzzle";
-import { evaluatePhases, type PhaseFlags } from "./predicates";
+import { evaluatePhases, disturbanceMessage, sameCaseIgnoringOrientation, type PhaseFlags } from "./predicates";
 
 const emptyCtx = {
   history: [] as string[],
@@ -161,5 +161,42 @@ describe("3x3 phase checks", () => {
     const scramble = "R U F R2 U' F' L B2 D'";
     expect(evaluatePhases(patternFromAlg(kpuzzle, scramble)).whiteCross).toBe(false);
     expect(evaluatePhases(patternFromAlg(kpuzzle, scramble)).solved).toBe(false);
+  });
+
+  test("disturbance notes cover each broken phase", () => {
+    const base = {
+      solved: false,
+      whiteFace: false,
+      whiteEdgesUp: false,
+      whiteCross: false,
+      whiteLayer: false,
+      middleLayer: false,
+      yellowCross: false,
+      yellowEdges: false,
+      yellowPlaced: false,
+      yellowTwistedOnly: false,
+    };
+    expect(disturbanceMessage("whiteCross", base, false)).toBeNull();
+    expect(disturbanceMessage("whiteCross", { ...base, whiteEdgesUp: true }, true)).toMatch(/side centers/);
+    expect(disturbanceMessage("whiteCross", base, true)).toMatch(/no longer complete/);
+    expect(disturbanceMessage("whiteLayer", { ...base, whiteCross: true }, true)).toMatch(/cross is still/);
+    expect(disturbanceMessage("whiteLayer", { ...base, whiteFace: true }, true)).toMatch(/side colors/);
+    expect(disturbanceMessage("whiteLayer", base, true)).toMatch(/no longer complete/);
+    expect(disturbanceMessage("middleLayer", base, true)).toMatch(/white layer was disturbed/);
+    expect(disturbanceMessage("middleLayer", { ...base, whiteLayer: true }, true)).toMatch(/middle edge/);
+    expect(disturbanceMessage("yellowCross", base, true)).toMatch(/first two layers/);
+    expect(disturbanceMessage("yellowCross", { ...base, middleLayer: true }, true)).toMatch(/no longer complete/);
+    expect(disturbanceMessage("yellowEdges", { ...base, yellowCross: true }, true)).toMatch(/still form a cross/);
+    expect(disturbanceMessage("yellowEdges", base, true)).toMatch(/no longer in place/);
+    expect(disturbanceMessage("yellowPlaced", base, true)).toMatch(/white layer was disturbed/);
+    expect(disturbanceMessage("yellowPlaced", { ...base, whiteLayer: true }, true)).toMatch(/left its slot/);
+  });
+
+  test("orientation matching fails when the cubes differ", async () => {
+    const kpuzzle = await getKPuzzle("3x3");
+    const solved = patternFromAlg(kpuzzle, "");
+    const turned = patternFromAlg(kpuzzle, "R");
+    expect(sameCaseIgnoringOrientation(solved, turned)).toBe(false);
+    expect(sameCaseIgnoringOrientation(solved, patternFromAlg(kpuzzle, "x2"))).toBe(true);
   });
 });

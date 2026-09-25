@@ -1,5 +1,7 @@
 import type { KPattern } from "cubing/kpuzzle";
 import type { CubePuzzleId } from "./size";
+import { applyPalette } from "./stickerColors";
+import { regularMask, type StickeringMask } from "./masks";
 
 const DEFAULT_ORBIT = {
   latitude: 32,
@@ -13,7 +15,15 @@ const CAMERA_DISTANCE: Record<CubePuzzleId, number> = {
 };
 
 type TwistyPlayer = import("cubing/twisty").TwistyPlayer;
-type StickeringMask = string | { orbits: Record<string, unknown> };
+type Vantage = Awaited<ReturnType<TwistyPlayer["experimentalCurrentVantages"]>> extends Iterable<infer Item>
+  ? Item
+  : never;
+
+export type CubeScene = {
+  canvas: HTMLCanvasElement;
+  camera: import("three").PerspectiveCamera;
+  puzzleObject: import("three").Object3D;
+};
 
 export type SettledCube = {
   pattern: KPattern;
@@ -42,6 +52,7 @@ type Orbit = {
  */
 export class CubeAdapter {
   readonly player: TwistyPlayer;
+  private readonly puzzle: CubePuzzleId;
   private readonly onSettled: (state: SettledCube) => void;
   private readonly homeDistance: number;
   private reducedMotion: boolean;
@@ -52,12 +63,14 @@ export class CubeAdapter {
   private disposed = false;
   private generation = 0;
   private spinFrame = 0;
+  private scene: CubeScene | null = null;
   private readonly onPattern: (pattern: KPattern) => void;
   private readonly onOrbit: (orbit: Orbit) => void;
   private readonly onMoves: (info: { currentMoves: unknown[] }) => void;
 
   constructor(host: HTMLElement, options: CubeAdapterOptions, Player: new (config: object) => TwistyPlayer) {
     this.onSettled = options.onSettled;
+    this.puzzle = options.puzzle;
     this.reducedMotion = options.reducedMotion;
     this.homeDistance = CAMERA_DISTANCE[options.puzzle];
     this.player = new Player({
@@ -101,6 +114,9 @@ export class CubeAdapter {
   setReducedMotion(value: boolean): void {
     this.reducedMotion = value;
     this.player.tempoScale = value ? 8 : 1;
+    if (value) {
+      this.player.jumpToEnd();
+    }
   }
 
   async setSetup(setupAlg: string): Promise<void> {
@@ -111,6 +127,9 @@ export class CubeAdapter {
     this.undoCount = 0;
     this.moveLog = [];
     this.resetView();
+    if (this.reducedMotion) {
+      this.player.jumpToEnd();
+    }
     await this.emitIfSettled(generation);
   }
 
@@ -162,6 +181,39 @@ export class CubeAdapter {
     });
   }
 
+  getScene(): CubeScene | null {
+    return this.scene;
+  }
+
+  async initScene(): Promise<void> {
+    let schedule = () => {};
+    const puzzleObject = await this.player.experimentalCurrentThreeJSPuzzleObject(() => {
+      schedule();
+    });
+    const deadline = performance.now() + 4000;
+    let canvas: HTMLCanvasElement | undefined;
+    let vantage: Vantage | undefined;
+    while (performance.now() < deadline) {
+      const found = firstOrNull(await this.player.experimentalCurrentVantages());
+      if (found) {
+        vantage = found;
+        canvas = (await this.player.experimentalCurrentCanvases())[0];
+        if (canvas) {
+          break;
+        }
+      }
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => resolve(undefined));
+      });
+    }
+    if (!canvas || !vantage) {
+      throw new Error("No cube canvas");
+    }
+    schedule = () => vantage.scheduleRender();
+    const camera = await vantage.camera();
+    this.scene = { canvas, camera, puzzleObject };
+  }
+
   orbitBy(dLat: number, dLon: number): void {
     void this.readOrbit().then((orbit) => {
       const latitude = Math.max(-89, Math.min(89, orbit.latitude + dLat));
@@ -202,10 +254,8 @@ export class CubeAdapter {
   }
 
   setMask(mask: StickeringMask | null): void {
-    if (mask === null) {
-      return;
-    }
-    this.player.experimentalStickeringMaskOrbits = mask as never;
+    this.player.experimentalStickeringMaskOrbits = (mask ?? regularMask(this.puzzle)) as never;
+    void applyPalette(this.player).catch(() => undefined);
   }
 
   dispose(): void {
@@ -264,5 +314,22 @@ export async function createCubeAdapter(
   if (options.setupAlg !== undefined) {
     await adapter.setSetup(options.setupAlg);
   }
+  void adapter.initScene().catch((error: unknown) => {
+    if (import.meta.env.DEV) {
+      console.warn("Cube swipes unavailable", error);
+    }
+  });
+  void applyPalette(adapter.player).catch((error: unknown) => {
+    if (import.meta.env.DEV) {
+      console.warn("Sticker colors unchanged", error);
+    }
+  });
   return adapter;
+}
+
+function firstOrNull<T>(items: Iterable<T>): T | null {
+  for (const item of items) {
+    return item;
+  }
+  return null;
 }

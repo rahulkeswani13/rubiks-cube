@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useRoute } from "./router";
 import { useTheme } from "./theme";
+import { SiteFooter } from "../ui/SiteFooter";
 
 const Welcome = lazy(() => import("../pages/Welcome").then((module) => ({ default: module.Welcome })));
 const LearnPage = lazy(() =>
@@ -18,12 +19,13 @@ export function App() {
   return (
     <>
       <p id="live-region" className="sr-only" aria-live="polite" />
-      <Suspense fallback={<p className="page">Loading the cube.</p>}>
+      <Suspense fallback={<div className="page route-fallback" />}>
         {route.name === "welcome" ? <Welcome /> : null}
         {route.name === "learn" ? <LearnPage size={route.size} lessonId={route.lessonId} /> : null}
         {route.name === "solve" ? <SolvePage size={route.size} /> : null}
       </Suspense>
       <ShortcutsDialog />
+      <SiteFooter />
     </>
   );
 }

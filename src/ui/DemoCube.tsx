@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CubePuzzleId } from "../cube/size";
+import { applyPalette } from "../cube/stickerColors";
 
 type DemoCubeProps = {
   puzzle: CubePuzzleId;
@@ -46,6 +47,7 @@ export function DemoCube({
       lifetime.player = player;
       player.setAttribute("aria-hidden", "true");
       host.replaceChildren(player);
+      void applyPalette(player).catch(() => undefined);
       if (reducedMotion) {
         player.jumpToEnd();
       } else {
