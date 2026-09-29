@@ -4,6 +4,7 @@ const shots = [
   { slug: "home", path: "/" },
   { slug: "learn-2x2", path: "/learn/2x2" },
   { slug: "middle-layer", path: "/learn/3x3/middle-layer" },
+  { slug: "yellow-cross", path: "/learn/3x3/yellow-cross" },
   { slug: "solve-3x3", path: "/solve/3x3" },
 ];
 
@@ -26,6 +27,7 @@ for (const size of sizes) {
       });
       const mask = [page.locator(".solve-timer")];
       if (shot.path.startsWith("/solve")) {
+        await page.addStyleTag({ content: ".solve-scramble { height: 2.4rem; overflow: hidden; }" });
         mask.push(page.locator(".solve-scramble"), page.locator("twisty-player"));
       }
       await expect(page).toHaveScreenshot(`${shot.slug}-${size.name}.png`, {

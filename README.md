@@ -8,7 +8,7 @@ What is different here:
 
 - Lessons play out on the cube, not in a video. Hints stay hidden until you ask.
 - Swipes, the keyboard, and the turn pad all turn the same cube.
-- The last lesson is an unaided scramble. Solve mode times you and keeps best and average of 5 in the browser.
+- The last 3×3 lesson offers a reference-assisted full solve before an independent attempt. Solve mode times you and keeps best and average of 5 in the browser.
 
 The cube, the turns, and the 3D view come from [cubing.js](https://js.cubing.net/) (`cubing@0.63.6`, MPL-2.0 OR GPL-3.0-or-later). This site depends on that package unmodified and does not relicense it. The rest of this repository is MIT. See [LICENSE](LICENSE).
 

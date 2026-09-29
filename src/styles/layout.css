@@ -308,8 +308,23 @@
     scroll-padding-bottom: calc(var(--pad-clearance) + 1rem);
   }
 
+  html[data-rotations="on"] {
+    --pad-clearance: 14rem;
+  }
+
   html[data-pad="collapsed"] .page {
     --pad-clearance: 3rem;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .learn-page .mat {
+    min-height: 0;
+  }
+
+  .learn-page .mat-well {
+    height: 28svh;
+    min-height: 11.5rem;
   }
 }
 

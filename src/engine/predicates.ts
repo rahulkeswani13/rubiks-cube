@@ -13,6 +13,7 @@ export type PhaseFlags = {
   solved: boolean;
   whiteFace: boolean;
   whiteEdgesUp: boolean;
+  daisy?: boolean;
   whiteCross: boolean;
   whiteLayer: boolean;
   middleLayer: boolean;
@@ -195,6 +196,7 @@ function evaluate3x3(pattern: KPattern): PhaseFlags {
 
   return {
     solved: none.solved,
+    daisy: daisyOnTop(pattern),
     whiteFace: whiteEdgesUp && whiteCornersUp,
     whiteEdgesUp,
     whiteCross,
@@ -205,6 +207,14 @@ function evaluate3x3(pattern: KPattern): PhaseFlags {
     yellowPlaced,
     yellowTwistedOnly,
   };
+}
+
+export function daisyOnTop(pattern: KPattern): boolean {
+  const centers = pattern.patternData.CENTERS;
+  const edges = pattern.patternData.EDGES;
+  return centers.pieces[0] === 5 && [0, 1, 2, 3].every(
+    (index) => edges.pieces[index] <= 3 && edges.orientation[index] === 0,
+  );
 }
 
 export function evaluatePhases(pattern: KPattern): PhaseFlags {

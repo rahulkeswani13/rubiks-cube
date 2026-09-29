@@ -7,14 +7,19 @@ const PAD_KEY = "cube-pad-collapsed-v1";
 type TurnPadProps = {
   disabled?: boolean;
   onMove: (move: string) => void;
+  rotations?: boolean;
 };
 
-export function TurnPad({ disabled, onMove }: TurnPadProps) {
+export function TurnPad({ disabled, onMove, rotations = false }: TurnPadProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
   useEffect(() => {
     document.documentElement.dataset.pad = collapsed ? "collapsed" : "open";
   }, [collapsed]);
+
+  useEffect(() => {
+    document.documentElement.dataset.rotations = rotations ? "on" : "off";
+  }, [rotations]);
 
   function toggle() {
     const next = !collapsed;
@@ -59,7 +64,6 @@ export function TurnPad({ disabled, onMove }: TurnPadProps) {
             <div
               className={`turn-face turn-${face.toLowerCase()}`}
               key={face}
-              style={{ ["--chip" as string]: meta.color }}
             >
               <span className="sr-only">{meta.title}</span>
               {(["", "'", "2"] as const).map((amount) => (
@@ -75,6 +79,19 @@ export function TurnPad({ disabled, onMove }: TurnPadProps) {
           );
         })}
       </div>
+      {rotations ? (
+        <div className="cube-rotation-controls" role="group" aria-label="Whole-cube rotations">
+          <button disabled={disabled} type="button" onClick={() => press("y")}>
+            Rotate cube left
+          </button>
+          <button disabled={disabled} type="button" onClick={() => press("y'")}>
+            Rotate cube right
+          </button>
+          <button disabled={disabled} type="button" onClick={() => press("x2")}>
+            Flip cube
+          </button>
+        </div>
+      ) : null}
       <div className="move-key" id="notation-help" popover="auto">
         <NotationHelp />
       </div>
@@ -100,7 +117,7 @@ function PadButton({
       className={amount === "2" ? "turn-btn turn-half" : "turn-btn"}
       disabled={disabled}
       type="button"
-      aria-label={`${meta.title} ${meta.colorName} ${amountLabel(amount)}`}
+      aria-label={`${meta.title} ${amountLabel(amount)}`}
       onClick={() => onPress(move)}
     >
       <span aria-hidden="true">{move}</span>

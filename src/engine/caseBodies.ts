@@ -19,6 +19,21 @@ export function whiteCrossCase(rng: Rng): string {
   return `${sides.join(" ")} x2${prefix ? ` ${prefix}` : ""}`;
 }
 
+export function daisyCase(rng: Rng): string {
+  const sides = shuffle(["F", "R", "B", "L"], rng);
+  const kind = rng.int(3);
+  let body: string;
+  if (kind === 0) {
+    body = sides.slice(0, 1 + rng.int(3)).map((side) => `${side}2`).join(" ");
+  } else if (kind === 1) {
+    body = `${sides[0]}2 ${sides[1]}2 ${sides[2]}${rng.pick(["", "'"])}`;
+  } else {
+    // This short legal setup leaves one white edge on top with white facing sideways.
+    body = "F2 B R'";
+  }
+  return ["x2", body, turn(rng), yaw(rng)].filter(Boolean).join(" ");
+}
+
 export function whiteCornersCase(rng: Rng): string {
   return `x2 ${blocks(rng, 3, 6, () => `${turn(rng)} ${yaw(rng)} ${repeat(SEXY, 1 + rng.int(3))}`)}`;
 }

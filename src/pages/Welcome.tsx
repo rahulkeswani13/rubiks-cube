@@ -69,7 +69,7 @@ export function Welcome() {
         </Suspense>
         <section className="card welcome-card">
           <h1 tabIndex={-1}>{TAGLINE}</h1>
-          <p>Every step checks your real cube. No video to pause.</p>
+          <p>Every step checks your virtual cube. No video to pause.</p>
           <div className="attempt-row">
             <button className="primary" type="button" onClick={() => openLearn("3x3")}>
               Learn the 3×3

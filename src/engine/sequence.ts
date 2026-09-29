@@ -16,7 +16,7 @@ function sameMoves(left: string[], right: string[]): boolean {
 }
 
 export function matchProgress(history: string[], moves: string[]): SequenceProgress {
-  const past = history.map(normalize);
+  const past = history.filter((move) => !/^[xyz](?:2|')?$/.test(move)).map(normalize);
   const target = moves.map(normalize);
   let matched = 0;
   const limit = Math.min(past.length, target.length);

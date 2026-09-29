@@ -115,7 +115,7 @@ describe("lesson reducer", () => {
     let state = initialLessonState("2x2", "solve");
     state = settle(state, { flags: solved });
     expect(state.progress.completedIds).not.toContain("solve");
-    state = lessonReducer(state, { type: "START_ATTEMPT", phase: "open" });
+    state = lessonReducer(state, { type: "START_SESSION", mode: "independent", phase: "open" });
     state = settle(state, { flags: solved });
     expect(state.progress.completedIds).toContain("solve");
     expect(LESSONS[4].complete(lessonContext(state))).toBe(true);
@@ -123,11 +123,11 @@ describe("lesson reducer", () => {
 
   test("ending an attempt restores the help note and does not dismiss a later completion", () => {
     let state = initialLessonState("2x2", "solve");
-    state = lessonReducer(state, { type: "START_ATTEMPT", phase: "prepare" });
-    expect(state.attemptOpen).toBe(false);
-    state = lessonReducer(state, { type: "END_ATTEMPT" });
-    expect(state.attemptOpen).toBe(false);
-    expect(state.note).toMatch(/does not count as an unaided solve/);
+    state = lessonReducer(state, { type: "START_SESSION", mode: "independent", phase: "prepare" });
+    expect(state.solveMode).toBe("idle");
+    state = lessonReducer(state, { type: "END_SESSION" });
+    expect(state.solveMode).toBe("idle");
+    expect(state.note).toMatch(/Session ended/);
     state = lessonReducer(state, { type: "DISMISS_COMPLETE" });
     expect(state.justCompleted).toBe(false);
   });
@@ -140,6 +140,20 @@ describe("lesson reducer", () => {
     state = settle(state, { flags: layered });
     state = settle(state, { flags: broken });
     expect(state.note).toMatch(/white layer is not complete|no longer complete/i);
+  });
+
+  test("practice solves show completion without graduation or independent progress", async () => {
+    const kpuzzle = await getKPuzzle();
+    const solved = evaluatePhases(patternFromAlg(kpuzzle, ""));
+    let state = initialLessonState("3x3", "solve");
+    state = lessonReducer(state, { type: "START_SESSION", mode: "practice", phase: "open" });
+    state = settle(state, { size: "3x3", flags: solved });
+    expect(state.practiceCompleted).toBe(true);
+    expect(state.progress.completedIds).not.toContain("solve");
+    expect(state.progress.graduatedAt).toBeUndefined();
+    state = lessonReducer(state, { type: "RESTART_SESSION" });
+    expect(state.practiceCompleted).toBe(false);
+    expect(state.solveMode).toBe("practice");
   });
 
   test("a new case resets hints and stores the seed", () => {

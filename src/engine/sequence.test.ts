@@ -19,4 +19,8 @@ describe("sequence progress", () => {
   test("does not call an earlier sequence a match when the tail disagrees", () => {
     expect(matchProgress(["R", "U", "F"], moves).matched).toBe(0);
   });
+
+  test("whole-cube rotations do not advance or interrupt move highlighting", () => {
+    expect(matchProgress(["R", "y", "U", "x2"], moves)).toEqual({ matched: 2, reps: 0 });
+  });
 });

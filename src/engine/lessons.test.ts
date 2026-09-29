@@ -28,6 +28,22 @@ const emptyCtx = {
 };
 
 describe("lesson completion predicates", () => {
+  test("3x3 adds the daisy without changing established lesson IDs", () => {
+    expect(LESSONS_3X3.map((lesson) => lesson.id)).toEqual([
+      "meet", "daisy", "white-cross", "white-corners", "middle-layer",
+      "yellow-cross", "yellow-edges", "yellow-corners", "yellow-orient", "solve",
+    ]);
+    expect(LESSONS_3X3.map((lesson) => lesson.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  test("daisy completion requires four petals around yellow", async () => {
+    const lesson = LESSONS_3X3[1];
+    const kpuzzle = await getKPuzzle("3x3");
+    const partial = evaluatePhases(patternFromAlg(kpuzzle, lesson.setupAlg));
+    const finished = evaluatePhases(patternFromAlg(kpuzzle, `${lesson.setupAlg} L2`));
+    expect(lesson.complete({ ...emptyCtx, flags: partial })).toBe(false);
+    expect(lesson.complete({ ...emptyCtx, flags: finished })).toBe(true);
+  });
   test("meet the cube waits for orbit, quarter, inverse, and undo", () => {
     const meet = LESSONS[0];
     const flags = {

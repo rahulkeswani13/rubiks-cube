@@ -26,19 +26,24 @@ test.describe("cube gestures", () => {
     await expect(dialog.getByText("There is no half-turn key.")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole("button", { name: "Right red half turn" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Right half turn" })).toBeVisible();
   });
 });
 
 test("the phone pad drops half turns and can collapse", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/learn/2x2/meet");
-  const quarter = page.getByRole("button", { name: "Right red clockwise" });
+  const quarter = page.getByRole("button", { name: "Right clockwise" });
   await expect(quarter).toBeVisible();
   const box = await quarter.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
-  await expect(page.getByRole("button", { name: "Right red half turn" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Right half turn" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Rotate cube left" })).toHaveCount(0);
+  await quarter.click();
+  await expect(page.locator("[data-cube-mat]")).toHaveAttribute("data-last-move", "R");
+  await page.getByRole("button", { name: "undo" }).click();
+  await expect(page.locator("[data-cube-mat]")).toHaveAttribute("data-last-move", "");
   await page.getByRole("button", { name: "Hide turn pad" }).click();
   await expect(quarter).toBeHidden();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("cube-pad-collapsed-v1"))).toBe("1");

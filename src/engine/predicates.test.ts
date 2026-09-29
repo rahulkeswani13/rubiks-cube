@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { LESSONS_3X3 } from "../lessons-3x3";
 import { getKPuzzle, patternFromAlg } from "./puzzle";
-import { evaluatePhases, disturbanceMessage, sameCaseIgnoringOrientation, type PhaseFlags } from "./predicates";
+import { daisyOnTop, evaluatePhases, disturbanceMessage, sameCaseIgnoringOrientation, type PhaseFlags } from "./predicates";
 
 const emptyCtx = {
   history: [] as string[],
@@ -120,6 +120,45 @@ describe("orientation-independent phase checks", () => {
 });
 
 describe("3x3 phase checks", () => {
+  test("instructional setups and examples hold yellow on top", async () => {
+    const kpuzzle = await getKPuzzle("3x3");
+    for (const lesson of LESSONS_3X3) {
+      if (lesson.id === "meet" || lesson.independent) continue;
+      const setup = patternFromAlg(kpuzzle, lesson.setupAlg);
+      const example = patternFromAlg(kpuzzle, lesson.hints.demo.setup);
+      expect(setup.patternData.CENTERS.pieces[0], `${lesson.id} setup`).toBe(5);
+      expect(example.patternData.CENTERS.pieces[0], `${lesson.id} example`).toBe(5);
+    }
+  });
+
+  test("a daisy needs four white petals around the yellow center", async () => {
+    const kpuzzle = await getKPuzzle("3x3");
+    const partial = patternFromAlg(kpuzzle, "x2 F2 R2 B2");
+    const daisy = partial.applyAlg("L2");
+    expect(daisyOnTop(partial)).toBe(false);
+    expect(evaluatePhases(partial).daisy).toBe(false);
+    expect(daisyOnTop(daisy)).toBe(true);
+    expect(evaluatePhases(daisy).daisy).toBe(true);
+    expect(evaluatePhases(daisy).whiteCross).toBe(false);
+    expect(daisyOnTop(patternFromAlg(kpuzzle, ""))).toBe(false);
+  });
+
+  test("last-layer cycles keep their anchor pieces and earlier stages", async () => {
+    const kpuzzle = await getKPuzzle("3x3");
+    const base = patternFromAlg(kpuzzle, "x2");
+    const edgeCycle = base.applyAlg("R2 U R U R' U' R' U' R' U R'");
+    expect(edgeCycle.patternData.EDGES.pieces[2]).toBe(base.patternData.EDGES.pieces[2]);
+    expect(edgeCycle.patternData.EDGES.pieces.slice(0, 4)).toEqual([
+      base.patternData.EDGES.pieces[1],
+      base.patternData.EDGES.pieces[3],
+      base.patternData.EDGES.pieces[2],
+      base.patternData.EDGES.pieces[0],
+    ]);
+    expect(evaluatePhases(edgeCycle)).toMatchObject({ whiteLayer: true, middleLayer: true, yellowCross: true });
+    const cornerCycle = base.applyAlg("U R U' L' U R' U' L");
+    expect(cornerCycle.patternData.CORNERS.pieces[0]).toBe(base.patternData.CORNERS.pieces[0]);
+    expect(evaluatePhases(cornerCycle)).toMatchObject({ whiteLayer: true, middleLayer: true, yellowEdges: true });
+  });
   test("a solved cube stays solved after a whole-cube rotation", async () => {
     const kpuzzle = await getKPuzzle("3x3");
     for (const alg of ["", "y", "x", "z2 y'"]) {
@@ -147,12 +186,15 @@ describe("3x3 phase checks", () => {
     );
     expect(practiced.length).toBeGreaterThan(0);
     for (const lesson of practiced) {
-      const before = evaluatePhases(patternFromAlg(kpuzzle, lesson.setupAlg));
+      const before = evaluatePhases(patternFromAlg(kpuzzle, lesson.hints.demo.setup));
       const after = evaluatePhases(
-        patternFromAlg(kpuzzle, `${lesson.setupAlg} ${lesson.hints.demo.alg}`),
+        patternFromAlg(kpuzzle, `${lesson.hints.demo.setup} ${lesson.hints.demo.alg}`),
       );
       expect(lesson.complete({ ...emptyCtx, flags: before }), lesson.id).toBe(false);
       expect(lesson.complete({ ...emptyCtx, flags: after }), lesson.id).toBe(true);
+      for (const phase of lesson.preserve ?? []) {
+        expect(after[phase], `${lesson.id} restores ${phase}`).toBe(true);
+      }
     }
   });
 

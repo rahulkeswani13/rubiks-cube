@@ -17,13 +17,15 @@ export type MeetLatch = {
 };
 
 export type HintTier = 0 | 1 | 2 | 3;
+export type SolveMode = "idle" | "practice" | "independent";
 
 export type LessonState = {
   lessonId: string;
   hintTier: HintTier;
   achieved: Partial<Record<PreservePhase, boolean>>;
   note: string | null;
-  attemptOpen: boolean;
+  solveMode: SolveMode;
+  practiceCompleted: boolean;
   meetLatch: MeetLatch;
   caseSeed: number;
   progress: Progress;
@@ -47,8 +49,9 @@ export type LessonAction =
     }
   | { type: "SHOW_HINT"; tier: HintTier }
   | { type: "NEW_CASE"; seed: number }
-  | { type: "START_ATTEMPT"; phase: "prepare" | "open" }
-  | { type: "END_ATTEMPT" }
+  | { type: "START_SESSION"; mode: Exclude<SolveMode, "idle">; phase: "prepare" | "open" }
+  | { type: "END_SESSION" }
+  | { type: "RESTART_SESSION" }
   | { type: "DISMISS_COMPLETE" };
 
 const freshLatch = (): MeetLatch => ({
@@ -64,7 +67,8 @@ export function initialLessonState(size: PuzzleSize, lessonId: string): LessonSt
     hintTier: 0,
     achieved: {},
     note: null,
-    attemptOpen: false,
+    solveMode: "idle",
+    practiceCompleted: false,
     meetLatch: freshLatch(),
     caseSeed: 0,
     progress: loadProgress(size),
@@ -84,7 +88,8 @@ export function lessonContext(state: LessonState): LessonContext {
     quarterDone: state.meetLatch.quarter || hasTopQuarter(state.history),
     inverseDone: state.meetLatch.inverse || hasTopInverse(state.history),
     undoCount: Math.max(state.undoCount, state.meetLatch.undo ? 1 : 0),
-    attemptOpen: state.attemptOpen,
+    attemptOpen: state.solveMode === "independent",
+    solveMode: state.solveMode,
   };
 }
 
@@ -96,7 +101,8 @@ function cleared(state: LessonState, lessonId: string, progress: Progress): Less
     hintTier: 0,
     achieved: {},
     note: null,
-    attemptOpen: false,
+    solveMode: "idle",
+    practiceCompleted: false,
     meetLatch: freshLatch(),
     caseSeed: 0,
     justCompleted: false,
@@ -115,10 +121,12 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       return { ...state, hintTier: action.tier };
     case "NEW_CASE":
       return { ...cleared(state, state.lessonId, state.progress), caseSeed: action.seed };
-    case "START_ATTEMPT":
+    case "START_SESSION":
       if (action.phase === "prepare") {
         return {
           ...state,
+          solveMode: "idle",
+          practiceCompleted: false,
           hintTier: 0,
           note: null,
           achieved: {},
@@ -127,19 +135,23 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       }
       return {
         ...state,
-        attemptOpen: true,
+        solveMode: action.mode,
+        practiceCompleted: false,
         hintTier: 0,
         note: null,
         achieved: {},
         justCompleted: false,
       };
-    case "END_ATTEMPT":
+    case "END_SESSION":
       return {
         ...state,
-        attemptOpen: false,
+        solveMode: "idle",
+        practiceCompleted: false,
         hintTier: 0,
-        note: "Attempt ended. Lesson help is back. That does not count as an unaided solve.",
+        note: "Session ended. Start a fresh scramble when you are ready.",
       };
+    case "RESTART_SESSION":
+      return { ...state, practiceCompleted: false, justCompleted: false, note: null };
     case "DISMISS_COMPLETE":
       return { ...state, justCompleted: false };
     case "SETTLED":
@@ -189,10 +201,15 @@ function settle(
     cameraMoved: action.cameraMoved,
     undoCount: action.undoCount,
   };
+  if (lesson.independent && next.solveMode === "practice") {
+    return action.ready && action.flags.solved
+      ? { ...next, practiceCompleted: true }
+      : next;
+  }
   if (!action.ready || !lesson.complete(lessonContext(next))) {
     return next;
   }
-  if (lesson.independent && !next.attemptOpen) {
+  if (lesson.independent && next.solveMode !== "independent") {
     return next;
   }
   if (next.progress.completedIds.includes(lesson.id)) {

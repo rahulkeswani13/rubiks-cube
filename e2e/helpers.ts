@@ -2,12 +2,12 @@ import { Alg } from "cubing/alg";
 import type { Page } from "@playwright/test";
 
 const FACE_LABELS: Record<string, string> = {
-  U: "Top white",
-  D: "Bottom yellow",
-  L: "Left orange",
-  R: "Right red",
-  F: "Front green",
-  B: "Back blue",
+  U: "Top",
+  D: "Bottom",
+  L: "Left",
+  R: "Right",
+  F: "Front",
+  B: "Back",
 };
 
 export function inverseMoves(scramble: string): string[] {

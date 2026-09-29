@@ -10,7 +10,8 @@ import { countFor } from "../engine/counts";
 import { evaluatePhases } from "../engine/predicates";
 import { loadProgress } from "../engine/progress";
 import { demoMatchesCurrent, lookSlip } from "../lessons";
-import { lessonContext } from "../learn/lessonReducer";
+import { lessonContext, type SolveMode } from "../learn/lessonReducer";
+import { SOLVE_REFERENCE } from "../learn/solveReference";
 import { useLessonSession } from "../learn/useLessonSession";
 import { focusHeading, navigate } from "../app/router";
 import { useCubeKeyboard } from "../cube/keyboard";
@@ -18,6 +19,7 @@ import { useGestures } from "../cube/useGestures";
 import { AppHeader } from "../ui/AppHeader";
 import { SequenceStrip } from "../ui/SequenceStrip";
 import { TurnPad } from "../ui/TurnPad";
+import { YellowCrossPatterns } from "../ui/YellowCrossPatterns";
 
 const MatWell = lazy(() => import("../ui/MatWell").then((module) => ({ default: module.MatWell })));
 const DemoCube = lazy(() => import("../ui/DemoCube").then((module) => ({ default: module.DemoCube })));
@@ -123,8 +125,8 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
   }, [cube.pattern, lesson, state.hintTier]);
 
   useEffect(() => {
-    cube.api.setMask(focusOn && !state.attemptOpen && lesson.focus ? buildMask(lesson.focus) : null);
-  }, [cube.api, cube.ready, focusOn, lesson.focus, state.attemptOpen]);
+    cube.api.setMask(focusOn && state.solveMode === "idle" && lesson.focus ? buildMask(lesson.focus) : null);
+  }, [cube.api, cube.ready, focusOn, lesson.focus, state.solveMode]);
 
   useEffect(() => {
     const region = document.getElementById("live-region");
@@ -155,7 +157,7 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
 
   async function newCase() {
     if (lesson.independent) {
-      void startAttempt();
+      void startSession(state.solveMode === "practice" ? "practice" : "independent");
       return;
     }
     if (!lesson.newCase) {
@@ -177,12 +179,12 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
     await cube.api.setSetup(alg);
   }
 
-  async function startAttempt() {
-    dispatch({ type: "START_ATTEMPT", phase: "prepare" });
+  async function startSession(mode: Exclude<SolveMode, "idle">) {
+    dispatch({ type: "START_SESSION", mode, phase: "prepare" });
     const nextScramble = await legalScramble(size);
     setScramble(nextScramble);
     await cube.api.setSetup(nextScramble);
-    dispatch({ type: "START_ATTEMPT", phase: "open" });
+    dispatch({ type: "START_SESSION", mode, phase: "open" });
   }
 
   useGestures(hostRef, size, cube.api);
@@ -193,7 +195,7 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
     onSpace: newCase,
   });
 
-  const hideHelp = Boolean(lesson.independent && state.attemptOpen);
+  const hideHelp = Boolean(lesson.independent && state.solveMode !== "idle");
   const slip = hideHelp ? null : lookSlip(lesson, ctx);
   const done = state.progress.completedIds.includes(lesson.id);
   const goal = lesson.goal(ctx);
@@ -262,7 +264,10 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
                 onZoomOut: () => cube.api.zoom(0.7),
                 onResetView: () => cube.api.resetView(),
                 onUndo: () => cube.api.undo(),
-                onRestart: () => cube.api.restart(),
+                onRestart: () => {
+                  dispatch({ type: "RESTART_SESSION" });
+                  cube.api.restart();
+                },
               }}
             />
             </Suspense>
@@ -278,6 +283,7 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
             <li key={step}>{step}</li>
           ))}
         </ol>
+        {size === "3x3" && lesson.id === "yellow-cross" ? <YellowCrossPatterns /> : null}
         <details className="why">
           <summary>Why this works</summary>
           <p>{lesson.why}</p>
@@ -294,18 +300,44 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
             </button>
           ) : null}
           {state.caseSeed > 0 ? <p className="case-count">Case {state.caseSeed}</p> : null}
-          {lesson.independent && !state.attemptOpen ? (
-            <button className="primary" type="button" onClick={() => void startAttempt()}>
-              Start attempt
-            </button>
+          {lesson.independent && state.solveMode === "idle" ? (
+            <>
+              {size === "3x3" ? (
+                <button className="primary" type="button" onClick={() => void startSession("practice")}>
+                  Practice with reference
+                </button>
+              ) : null}
+              <button className={size === "2x2" ? "primary" : undefined} type="button" onClick={() => void startSession("independent")}>
+                {size === "2x2" ? "Start attempt" : "Independent attempt"}
+              </button>
+            </>
           ) : null}
-          {lesson.independent && state.attemptOpen ? (
-            <button type="button" onClick={() => dispatch({ type: "END_ATTEMPT" })}>
-              End attempt
+          {lesson.independent && state.solveMode !== "idle" ? (
+            <button type="button" onClick={() => dispatch({ type: "END_SESSION" })}>
+              End {state.solveMode === "practice" ? "practice" : "attempt"}
             </button>
           ) : null}
         </div>
-        {scramble && state.attemptOpen ? <p className="scramble">Scramble {scramble}</p> : null}
+        {scramble && state.solveMode !== "idle" ? <p className="scramble">Scramble {scramble}</p> : null}
+        {lesson.independent && state.solveMode === "practice" ? (
+          <details className="solve-reference">
+            <summary>Full-solve reference</summary>
+            <p>Keep using this cube. Opening the reference does not change your scramble.</p>
+            <ol>
+              {SOLVE_REFERENCE.map((stage) => (
+                <li key={stage.title}>
+                  <h3>{stage.title}</h3>
+                  <p><strong>Goal:</strong> {stage.goal}</p>
+                  <p><strong>Hold:</strong> {stage.hold}</p>
+                  <p><strong>Moves:</strong> {stage.moves}</p>
+                  <p><strong>Stop when:</strong> {stage.stop}</p>
+                </li>
+              ))}
+            </ol>
+            <p>If a piece is in the wrong slot, use that stage’s sequence to move it out, then line it up again. Finish an entire algorithm before judging the cube; the last corner step temporarily disrupts solved pieces.</p>
+          </details>
+        ) : null}
+        {state.practiceCompleted ? <p className="note" role="status">Practice solve complete. Try another scramble or start an independent attempt when you are ready.</p> : null}
         {state.note ? <p className="note">{state.note}</p> : null}
         {done && !lesson.independent ? (
           <p className={state.justCompleted && !reducedMotion ? "done-stamp is-fresh" : "done-stamp"}>DONE</p>
@@ -372,7 +404,7 @@ export function LearnPage({ size, lessonId: routeLessonId }: { size: PuzzleSize;
         ) : null}
       </aside>
       <div className="pad-slot">
-        <TurnPad onMove={(move) => cube.api.applyMove(move)} />
+        <TurnPad onMove={(move) => cube.api.applyMove(move)} rotations={size === "3x3"} />
       </div>
       {showGraduation ? (
         <section className={reducedMotion ? "result-sheet" : "result-sheet is-fresh"} role="dialog" aria-label="Solved">

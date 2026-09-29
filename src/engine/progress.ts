@@ -58,6 +58,7 @@ export function markComplete(progress: Progress, lessonId: string): Progress {
     return { ...progress, lastLessonId: lessonId };
   }
   return {
+    ...progress,
     completedIds: [...progress.completedIds, lessonId],
     lastLessonId: lessonId,
   };

@@ -30,6 +30,7 @@ export type LessonContext = {
   inverseDone: boolean;
   undoCount: number;
   attemptOpen: boolean;
+  solveMode?: "idle" | "practice" | "independent";
 };
 
 export type Look = {

@@ -1,7 +1,7 @@
 import type { KPattern } from "cubing/kpuzzle";
 import { findLesson } from "../courses";
 import type { PuzzleSize } from "../cube/size";
-import { evaluatePhases } from "./predicates";
+import { daisyOnTop, evaluatePhases } from "./predicates";
 import { getKPuzzle, patternFromAlg } from "./puzzle";
 import { mulberry32 } from "./rng";
 
@@ -24,6 +24,13 @@ export async function generateCase(size: PuzzleSize, lessonId: string, seed: num
 
 function accepts(size: PuzzleSize, lessonId: string, pattern: KPattern): boolean {
   const flags = evaluatePhases(pattern);
+  if (size === "3x3" && lessonId === "daisy") {
+    const edges = pattern.patternData.EDGES;
+    const petals = [0, 1, 2, 3].filter(
+      (index) => edges.pieces[index] <= 3 && edges.orientation[index] === 0,
+    ).length;
+    return pattern.patternData.CENTERS.pieces[0] === 5 && petals > 0 && petals < 4;
+  }
   if (size === "3x3" && lessonId === "white-cross") {
     return daisyOnTop(pattern) && !flags.whiteCross;
   }
@@ -55,11 +62,6 @@ function accepts(size: PuzzleSize, lessonId: string, pattern: KPattern): boolean
     return flags.yellowPlaced && !flags.solved;
   }
   return false;
-}
-
-function daisyOnTop(pattern: KPattern): boolean {
-  const edges = pattern.patternData.EDGES;
-  return [0, 1, 2, 3].every((index) => edges.pieces[index] <= 3 && edges.orientation[index] === 0);
 }
 
 function yellowEdgesSolvableByTop(pattern: KPattern): boolean {

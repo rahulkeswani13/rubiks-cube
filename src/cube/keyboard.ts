@@ -87,6 +87,9 @@ export function keyCommand(input: KeyInput, size: PuzzleSize): KeyCommand | null
 }
 
 export function turnAnnouncement(move: string): string {
+  if (move === "y") return "Rotate whole cube left";
+  if (move === "y'") return "Rotate whole cube right";
+  if (move === "x2") return "Flip whole cube";
   const face = move[0] ?? "";
   const direction = move.endsWith("2")
     ? "half turn"
