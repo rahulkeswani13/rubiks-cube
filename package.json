@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:visual": "playwright test --project=visual",
+    "test:visual:update": "playwright test --project=visual -u",
     "test:watch": "vitest",
     "lint": "node --require ./scripts/use-typescript-6-for-eslint.cjs ./node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "check:shell": "node scripts/check-shell.mjs",

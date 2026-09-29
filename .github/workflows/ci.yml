@@ -23,7 +23,7 @@ jobs:
       - run: npm run build
       - run: npm run check:shell
       - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test
+      - run: npx playwright test --project=chromium-desktop,chromium-mobile,webkit-mobile
       - name: Lighthouse
         run: |
           chrome="$(find "$HOME/.cache/ms-playwright" -type f -path '*/chrome-linux*/chrome' -print -quit)"
