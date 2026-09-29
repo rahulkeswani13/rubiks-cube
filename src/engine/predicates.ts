@@ -13,6 +13,7 @@ export type PhaseFlags = {
   solved: boolean;
   whiteFace: boolean;
   whiteEdgesUp: boolean;
+  daisy?: boolean;
   whiteCross: boolean;
   whiteLayer: boolean;
   middleLayer: boolean;
@@ -20,6 +21,19 @@ export type PhaseFlags = {
   yellowEdges: boolean;
   yellowPlaced: boolean;
   yellowTwistedOnly: boolean;
+};
+
+export const emptyFlags: PhaseFlags = {
+  solved: false,
+  whiteFace: false,
+  whiteEdgesUp: false,
+  whiteCross: false,
+  whiteLayer: false,
+  middleLayer: false,
+  yellowCross: false,
+  yellowEdges: false,
+  yellowPlaced: false,
+  yellowTwistedOnly: false,
 };
 
 const U_SHIFTS = [
@@ -41,6 +55,16 @@ function isCyclicU(uPieces: number[]): boolean {
 function hasWhiteFace(pattern: KPattern): boolean {
   const { pieces, orientation } = corners(pattern);
   return [0, 1, 2, 3].every((index) => pieces[index] < 4 && orientation[index] === 0);
+}
+
+export function patternWithWhiteLayer(pattern: KPattern): KPattern | null {
+  for (const alg of ORIENTATION_ALGS) {
+    const oriented = alg ? pattern.applyAlg(alg) : pattern;
+    if (hasWhiteLayer(oriented)) {
+      return oriented;
+    }
+  }
+  return null;
 }
 
 function hasWhiteLayer(pattern: KPattern): boolean {
@@ -112,7 +136,7 @@ function centersHome(pattern: KPattern): boolean {
   return [0, 1, 2, 3, 4, 5].every((index) => pieces[index] === index);
 }
 
-function homeOrientation(pattern: KPattern): KPattern | null {
+export function homeOrientation(pattern: KPattern): KPattern | null {
   for (const alg of ORIENTATION_ALGS) {
     const oriented = alg ? pattern.applyAlg(alg) : pattern;
     if (centersHome(oriented)) {
@@ -172,6 +196,7 @@ function evaluate3x3(pattern: KPattern): PhaseFlags {
 
   return {
     solved: none.solved,
+    daisy: daisyOnTop(pattern),
     whiteFace: whiteEdgesUp && whiteCornersUp,
     whiteEdgesUp,
     whiteCross,
@@ -182,6 +207,14 @@ function evaluate3x3(pattern: KPattern): PhaseFlags {
     yellowPlaced,
     yellowTwistedOnly,
   };
+}
+
+export function daisyOnTop(pattern: KPattern): boolean {
+  const centers = pattern.patternData.CENTERS;
+  const edges = pattern.patternData.EDGES;
+  return centers.pieces[0] === 5 && [0, 1, 2, 3].every(
+    (index) => edges.pieces[index] <= 3 && edges.orientation[index] === 0,
+  );
 }
 
 export function evaluatePhases(pattern: KPattern): PhaseFlags {

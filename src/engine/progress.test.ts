@@ -25,6 +25,22 @@ describe("progress", () => {
     });
   });
 
+  test("adding the daisy preserves progress saved by the earlier 3x3 course", () => {
+    const legacy = {
+      completedIds: ["meet", "white-cross", "white-corners"],
+      lastLessonId: "white-corners",
+      graduatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    localStorage.setItem("cube-workbench-3x3-v1", JSON.stringify(legacy));
+    const updated = markComplete(loadProgress("3x3"), "daisy");
+    saveProgress("3x3", updated);
+    expect(loadProgress("3x3")).toEqual({
+      ...legacy,
+      completedIds: [...legacy.completedIds, "daisy"],
+      lastLessonId: "daisy",
+    });
+  });
+
   test("markComplete does not duplicate ids", () => {
     const once = markComplete(
       { completedIds: [], lastLessonId: "meet" },

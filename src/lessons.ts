@@ -1,7 +1,14 @@
 import type { KPattern } from "cubing/kpuzzle";
+import type { FocusSpec } from "./cube/masks";
+import { FOCUS } from "./cube/masks";
+import {
+  pocketOrientCase,
+  pocketScramble,
+  yellowPlaceCase,
+} from "./engine/caseBodies";
 import type { PhaseFlags, PreservePhase } from "./engine/predicates";
 import { sameCaseIgnoringOrientation } from "./engine/predicates";
-import { patternFromAlg } from "./engine/puzzle";
+import type { Rng } from "./engine/rng";
 
 export type DemoCase = {
   setup: string;
@@ -23,6 +30,7 @@ export type LessonContext = {
   inverseDone: boolean;
   undoCount: number;
   attemptOpen: boolean;
+  solveMode?: "idle" | "practice" | "independent";
 };
 
 export type Look = {
@@ -35,6 +43,22 @@ export type LookSlip = {
   text: string;
 };
 
+export type LessonSequence = {
+  label: string;
+  moves: string[];
+};
+
+export type CounterId =
+  | "white-cross"
+  | "white-corners"
+  | "middle-layer"
+  | "yellow-cross"
+  | "yellow-edges"
+  | "yellow-corners"
+  | "yellow-orient"
+  | "white-layer"
+  | "yellow-place";
+
 export type Lesson = {
   id: string;
   order: number;
@@ -43,8 +67,13 @@ export type Lesson = {
   setupAlg: string;
   independent?: boolean;
   preserve?: readonly PreservePhase[];
-  objective: (ctx: LessonContext) => string;
-  instruction: (ctx: LessonContext) => string;
+  goal: (ctx: LessonContext) => string;
+  steps: (ctx: LessonContext) => string[];
+  why: string;
+  sequences?: LessonSequence[];
+  focus?: FocusSpec;
+  counter?: CounterId;
+  newCase?: (rng: Rng) => string;
   look?: Look;
   complete: (ctx: LessonContext) => boolean;
   hints: HintSet;
@@ -57,36 +86,55 @@ export const LESSONS: Lesson[] = [
     title: "Meet the cube",
     stage: "Corners and turns",
     setupAlg: "",
-    objective: (ctx) => {
+    goal: (ctx) => {
       if (!ctx.cameraMoved) {
-        return "Orbit the cube until you have seen a corner’s three colors.";
+        return "Orbit until you have seen one corner’s three colors.";
       }
       if (!ctx.quarterDone) {
         return "Turn the top face one quarter and watch the bottom.";
       }
       if (!ctx.inverseDone) {
-        return "Turn that same face the other way — the inverse of the quarter turn.";
+        return "Turn that same face the other way.";
       }
       if (ctx.undoCount < 1) {
         return "Make one more turn, then undo it.";
       }
       return "You can orbit, turn, invert, and undo.";
     },
-    instruction: (ctx) => {
+    steps: (ctx) => {
       if (!ctx.cameraMoved) {
-        return "A 2×2 is eight corners. Each corner is a unique trio of colors that never split apart. Drag on the cube (not the buttons) to walk around it. Pick one corner and name its three stickers.";
+        return [
+          "A 2×2 is eight corners.",
+          "Each corner is a unique trio of colors that never split apart.",
+          "Drag the cube, not the buttons, and name one corner’s three stickers.",
+        ];
       }
       if (!ctx.quarterDone) {
-        return "A quarter turn takes four corners with it.";
+        return ["A quarter turn takes four corners with it.", "Turn the top and watch those corners travel."];
       }
       if (!ctx.inverseDone) {
-        return "The inverse is the same face, opposite direction. It puts those four corners back. Notation waits until the motion is clear: a letter is a clockwise quarter turn as you look at that face; ' is the other way.";
+        return [
+          "The inverse is the same face, opposite direction.",
+          "It puts those four corners back.",
+          "A letter is a clockwise quarter turn as you look at that face.",
+          "The ' mark means the other way.",
+        ];
       }
       if (ctx.undoCount < 1) {
-        return "Undo is not a new face turn — it removes your last turn, even if that turn was a half turn. Use the Undo control.";
+        return [
+          "Undo is not a new face turn.",
+          "It removes your last turn, even a half turn.",
+          "Use the Undo control.",
+        ];
       }
-      return "U is the face currently on top, R the face on the right, F the face toward you, and so on. 2 means a half turn. Orbiting only changes your view; it does not turn the cube.";
+      return [
+        "U is the face currently on top.",
+        "R is the face on the right, and F is the face toward you.",
+        "2 means a half turn.",
+        "Orbiting only changes your view. It does not turn the cube.",
+      ];
     },
+    why: "A corner’s three colors stay together, so one turn moves four corners and the inverse puts them back.",
     look: {
       ask: "Do the bottom stickers move?",
       saw: "The bottom stickers stayed put.",
@@ -116,10 +164,18 @@ export const LESSONS: Lesson[] = [
     stage: "White face and matching sides",
     setupAlg: "R U F R2 U' F'",
     preserve: ["whiteLayer"],
-    objective: () =>
-      "Join the four white corners so white is a full face and each side of that layer is one color.",
-    instruction: () =>
-      "White stickers belong together. A solid white face is not enough: the two stickers on each side of that layer must be the same color, wrapping around like a belt. Place one white corner, then bring the others next to it. The four-move trigger R U R' U' lifts a white corner up from the opposite layer; repeating it walks that corner around. Stop when the corner sits beside neighbors that share its side colors.",
+    counter: "white-layer",
+    focus: FOCUS.whiteLayer2,
+    newCase: pocketScramble,
+    sequences: [{ label: "Lift a corner", moves: ["R", "U", "R'", "U'"] }],
+    goal: () => "Join the four white corners so each side of that layer is one color.",
+    steps: () => [
+      "White stickers belong together.",
+      "A solid white face is not enough.",
+      "The two stickers on each side of that layer must match, like a belt.",
+      "Repeat R U R' U' until a white corner sits beside neighbors that share its side colors.",
+    ],
+    why: "R U R' U' lifts a white corner from the opposite layer. Repeating it walks that corner into its slot.",
     complete: (ctx) => ctx.flags.whiteLayer,
     hints: {
       concept:
@@ -127,7 +183,7 @@ export const LESSONS: Lesson[] = [
       target:
         "Hold any white corner. The slot it belongs in is the one where its other two colors match the sides already built.",
       demo: {
-        setup: "R'",
+        setup: "U R U' R' U R U' R'",
         alg: "R U R' U' R U R' U'",
         caption:
           "The same four moves, twice. Watch one white corner climb and travel. This is a motion, not a promise that your next turn matches it.",
@@ -141,10 +197,18 @@ export const LESSONS: Lesson[] = [
     stage: "Right slots, any twist",
     setupAlg: "x2 U R U' L' U R' U' L x2",
     preserve: ["whiteLayer"],
-    objective: () =>
-      "Keep the white layer. Put each yellow corner in the slot whose two side colors match, ignoring twist.",
-    instruction: () =>
-      "The opposite layer holds the four corners that include yellow. Ignore which way yellow points. Ask only: do this corner’s other two colors match the white-layer sides of this slot? The cycle U R U' L' U R' U' L walks three of those corners. White should stay solved; if it does not, undo toward the checkpoint.",
+    counter: "yellow-place",
+    focus: FOCUS.yellowPlace2,
+    newCase: yellowPlaceCase,
+    sequences: [{ label: "Cycle three corners", moves: ["U", "R", "U'", "L'", "U", "R'", "U'", "L"] }],
+    goal: () => "Keep the white layer. Put each yellow corner in the slot that matches its side colors.",
+    steps: () => [
+      "The opposite layer holds the four corners that include yellow.",
+      "Ignore which way yellow points.",
+      "Ask whether this corner’s other two colors match the white-layer sides of this slot.",
+      "The cycle U R U' L' U R' U' L walks three of those corners. Undo if white breaks.",
+    ],
+    why: "The cycle swaps three yellow corners and leaves the white layer in place when you finish it.",
     complete: (ctx) => ctx.flags.yellowPlaced,
     hints: {
       concept:
@@ -166,10 +230,17 @@ export const LESSONS: Lesson[] = [
     stage: "Twist until yellow faces out",
     setupAlg: "x2 R U R' U R U2 R' L' U' L U' L' U2 L x2",
     preserve: ["whiteLayer", "yellowPlaced"],
-    objective: () =>
-      "Twist each yellow corner in its slot until the whole cube is solved, including the layer alignment.",
-    instruction: () =>
-      "A corner can be in the right slot with yellow pointing the wrong way. Hold an unsolved yellow corner at the top-right of the face toward you and repeat R' D' R D until that yellow sticker faces out. The white layer will look shredded in the middle of the trigger; do not judge success from an in-between turn. Then turn only the yellow layer to bring the next twisted corner into that working slot. When the last corner is oriented, line the layers up. The cube is done only when every face is a solid color, from any camera angle.",
+    counter: "yellow-orient",
+    newCase: pocketOrientCase,
+    sequences: [{ label: "Twist", moves: ["R'", "D'", "R", "D"] }],
+    goal: () => "Twist each yellow corner in its slot until every face is one color.",
+    steps: () => [
+      "A corner can sit in the right slot with yellow pointing the wrong way.",
+      "Hold an unsolved yellow corner at the front top-right.",
+      "Repeat R' D' R D until that yellow sticker faces out.",
+      "The last corner may need that trigger up to four times. Then line the layers up.",
+    ],
+    why: "The trigger twists one corner in place. White looks broken until the trigger finishes, then the yellow layer selects the next corner.",
     complete: (ctx) => ctx.flags.solved,
     hints: {
       concept:
@@ -191,14 +262,23 @@ export const LESSONS: Lesson[] = [
     stage: "A fresh scramble, no lesson hints",
     setupAlg: "",
     independent: true,
-    objective: (ctx) =>
+    goal: (ctx) =>
       ctx.attemptOpen
-        ? "Solve this scramble. Lesson hints and demonstrations stay hidden until you end the attempt."
-        : "Start an attempt to solve a new scramble without lesson-specific help.",
-    instruction: (ctx) =>
+        ? "Solve this scramble without the lesson hints."
+        : "Start an attempt when you want a scramble with no lesson hints.",
+    steps: (ctx) =>
       ctx.attemptOpen
-        ? "Orbit, zoom, turn, undo, and restart are still yours. The notation strip is a memory aid, not a next-move coach. You may end the attempt to return to the lessons. Ending does not count as an unaided solve."
-        : "When you start, a new legal scramble is loaded and the hint panel hides. Completing the cube during an open attempt is the goal of this course.",
+        ? [
+            "Orbit, zoom, turn, undo, and restart are still yours.",
+            "The notation strip is a memory aid, not a next-move coach.",
+            "You may end the attempt and return to the lessons.",
+            "Ending does not count as an unaided solve.",
+          ]
+        : [
+            "Starting loads a new legal scramble and hides the hint panel.",
+            "Solving the cube during an open attempt is the goal of this course.",
+          ],
+    why: "An open attempt hides lesson help so the solve is yours.",
     complete: (ctx) => ctx.attemptOpen && ctx.flags.solved,
     hints: {
       concept:
@@ -235,10 +315,11 @@ export function lookSlip(lesson: Lesson, ctx: LessonContext): LookSlip | null {
   return { label: "You saw", text: lesson.look.saw };
 }
 
-export function demoMatchesCurrent(current: KPattern, demo: DemoCase): boolean {
+export async function demoMatchesCurrent(current: KPattern, demo: DemoCase): Promise<boolean> {
   if (!demo.alg) {
     return false;
   }
+  const { patternFromAlg } = await import("./engine/puzzle");
   const target = patternFromAlg(current.kpuzzle, demo.setup);
   return sameCaseIgnoringOrientation(current, target);
 }

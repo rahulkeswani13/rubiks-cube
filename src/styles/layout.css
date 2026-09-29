@@ -1,0 +1,387 @@
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-4) var(--s-4) var(--pad-clearance);
+  min-height: 100svh;
+}
+
+.route-fallback {
+  min-height: 100svh;
+}
+
+.mast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+}
+
+.wordmark {
+  font-family: var(--display);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--on-table);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-tabs,
+.size-toggle,
+.mast-tools,
+.attempt-row,
+.hint-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.section-tabs {
+  gap: 0;
+}
+
+.section-tab,
+.size-option {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--on-table);
+  background: transparent;
+  border-color: var(--table-line);
+}
+
+.section-tab {
+  font-size: 1.25rem;
+  padding: var(--s-2) var(--s-3) var(--s-1);
+}
+
+.size-option {
+  font-size: 1.2rem;
+  padding: var(--s-2) var(--s-3) var(--s-1);
+}
+
+.section-tab + .section-tab,
+.size-option + .size-option {
+  margin-left: -1px;
+}
+
+.section-tab.is-current {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.size-option.is-current {
+  background: var(--mat);
+  color: var(--paper-raised);
+  border-color: var(--mat-edge-dark);
+  position: relative;
+  z-index: 1;
+}
+
+.section-tab:hover:not(:disabled):not(.is-current),
+.size-option:hover:not(:disabled):not(.is-current) {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--on-table) 55%, var(--table));
+}
+
+.mast-end {
+  position: relative;
+  justify-self: end;
+}
+
+.mast-tools {
+  align-items: center;
+}
+
+.mast-tools[hidden] {
+  display: none;
+}
+
+.mast-tools.is-open {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  top: calc(100% + var(--s-2));
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.mast-tools.is-open .size-option {
+  color: var(--ink);
+}
+
+.cockpit {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: var(--s-2);
+  padding-bottom: var(--s-2);
+  background: var(--table);
+}
+
+.goal-line {
+  margin: 0;
+  color: var(--on-table);
+  font-size: var(--type-small);
+  line-height: 1.4;
+}
+
+.lesson-strip {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.workbench,
+.learn-page,
+.solve-page {
+  display: block;
+}
+
+.stage {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.mat-well {
+  height: 42svh;
+  min-height: 12rem;
+}
+
+.lesson-card {
+  display: grid;
+  gap: var(--s-4);
+  align-content: start;
+  margin-top: var(--s-4);
+}
+
+.welcome-page {
+  padding-bottom: var(--s-6);
+}
+
+.welcome-mat {
+  display: grid;
+  grid-template-rows: minmax(18rem, 1fr) auto;
+  min-height: min(78vh, 42rem);
+}
+
+.welcome-mat .mat-well {
+  position: relative;
+  inset: auto;
+  height: 100%;
+  min-height: 18rem;
+}
+
+.welcome-card {
+  position: relative;
+  z-index: 3;
+  width: min(34rem, calc(100% - var(--s-6)));
+  justify-self: center;
+  margin: calc(-1 * var(--s-7)) 0 var(--s-5);
+}
+
+.welcome-card h1 {
+  color: var(--ink);
+}
+
+.welcome-foot {
+  font-size: var(--type-small);
+  color: var(--muted);
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding-bottom: var(--s-8);
+  }
+
+  .mast-tools.is-open {
+    position: static;
+    display: flex;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .cockpit {
+    position: static;
+    background: transparent;
+    padding-bottom: 0;
+  }
+
+  .goal-line {
+    display: none;
+  }
+
+  .mat-well {
+    height: min(56vh, 32rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .learn-page,
+  .solve-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 0.8fr);
+    column-gap: var(--s-5);
+    row-gap: var(--s-2);
+    align-items: start;
+  }
+
+  .learn-page {
+    grid-template-areas:
+      "mast mast"
+      "strip strip"
+      "stage card"
+      "pad card";
+  }
+
+  .solve-page {
+    grid-template-areas:
+      "mast mast"
+      "stage card"
+      "pad card";
+  }
+
+  .mast {
+    grid-area: mast;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .section-tabs {
+    justify-self: center;
+  }
+
+  .mast-end {
+    justify-self: end;
+  }
+
+  .cockpit {
+    display: contents;
+  }
+
+  .lesson-strip {
+    grid-area: strip;
+  }
+
+  .stage {
+    grid-area: stage;
+  }
+
+  .pad-slot {
+    grid-area: pad;
+  }
+
+  .lesson-card {
+    grid-area: card;
+    position: sticky;
+    top: var(--s-4);
+    align-self: start;
+    min-height: 0;
+    max-height: calc(100vh - 2rem);
+    margin-top: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+
+  .mat-well {
+    height: min(64vh, 36rem);
+    min-height: 18rem;
+  }
+}
+
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: calc(42svh + 8.5rem);
+    scroll-padding-bottom: calc(var(--pad-clearance) + 1rem);
+  }
+
+  html[data-rotations="on"] {
+    --pad-clearance: 14rem;
+  }
+
+  html[data-pad="collapsed"] .page {
+    --pad-clearance: 3rem;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .learn-page .mat {
+    min-height: 0;
+  }
+
+  .learn-page .mat-well {
+    height: 28svh;
+    min-height: 11.5rem;
+  }
+}
+
+@media (max-height: 499px) and (orientation: landscape) and (max-width: 1023px) {
+  .learn-page,
+  .solve-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mast mast"
+      "stage card"
+      "stage pad";
+    column-gap: var(--s-3);
+    row-gap: var(--s-2);
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: var(--s-2);
+    overflow: hidden;
+  }
+
+  .mast {
+    grid-area: mast;
+  }
+
+  .cockpit {
+    display: contents;
+  }
+
+  .goal-line,
+  .lesson-strip {
+    display: none;
+  }
+
+  .stage {
+    grid-area: stage;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .mat,
+  .mat-well {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .lesson-card {
+    grid-area: card;
+    height: 100%;
+    max-height: 100%;
+    margin-top: 0;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .pad-slot {
+    grid-area: pad;
+    align-self: end;
+  }
+}

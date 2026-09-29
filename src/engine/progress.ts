@@ -3,6 +3,7 @@ import type { PuzzleSize } from "../cube/size";
 export type Progress = {
   completedIds: string[];
   lastLessonId: string;
+  graduatedAt?: string;
 };
 
 const KEY: Record<PuzzleSize, string> = {
@@ -31,20 +32,25 @@ export function loadProgress(size: PuzzleSize): Progress {
       : [];
     const lastRaw = "lastLessonId" in parsed ? parsed.lastLessonId : undefined;
     const lastLessonId = typeof lastRaw === "string" ? lastRaw : "meet";
-    return { completedIds, lastLessonId };
+    const graduatedRaw = "graduatedAt" in parsed ? parsed.graduatedAt : undefined;
+    const graduatedAt = typeof graduatedRaw === "string" ? graduatedRaw : undefined;
+    return graduatedAt
+      ? { completedIds, lastLessonId, graduatedAt }
+      : { completedIds, lastLessonId };
   } catch {
     return { ...empty, completedIds: [] };
   }
 }
 
 export function saveProgress(size: PuzzleSize, progress: Progress): void {
-  localStorage.setItem(
-    KEY[size],
-    JSON.stringify({
-      completedIds: [...new Set(progress.completedIds)],
-      lastLessonId: progress.lastLessonId,
-    }),
-  );
+  const stored: Progress = {
+    completedIds: [...new Set(progress.completedIds)],
+    lastLessonId: progress.lastLessonId,
+  };
+  if (progress.graduatedAt) {
+    stored.graduatedAt = progress.graduatedAt;
+  }
+  localStorage.setItem(KEY[size], JSON.stringify(stored));
 }
 
 export function markComplete(progress: Progress, lessonId: string): Progress {
@@ -52,6 +58,7 @@ export function markComplete(progress: Progress, lessonId: string): Progress {
     return { ...progress, lastLessonId: lessonId };
   }
   return {
+    ...progress,
     completedIds: [...progress.completedIds, lessonId],
     lastLessonId: lessonId,
   };

@@ -10,14 +10,14 @@ export function moveString(face: FaceTurn, amount: MoveAmount): string {
 
 export const FACE_LABELS: Record<
   FaceTurn,
-  { title: string; color: string; colorName: string }
+  { title: string }
 > = {
-  U: { title: "Top", color: "var(--face-white)", colorName: "white" },
-  D: { title: "Bottom", color: "var(--face-yellow)", colorName: "yellow" },
-  F: { title: "Front", color: "var(--face-green)", colorName: "green" },
-  B: { title: "Back", color: "var(--face-blue)", colorName: "blue" },
-  R: { title: "Right", color: "var(--face-red)", colorName: "red" },
-  L: { title: "Left", color: "var(--face-orange)", colorName: "orange" },
+  U: { title: "Top" },
+  D: { title: "Bottom" },
+  F: { title: "Front" },
+  B: { title: "Back" },
+  R: { title: "Right" },
+  L: { title: "Left" },
 };
 
 export function amountLabel(amount: MoveAmount): string {

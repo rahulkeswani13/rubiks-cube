@@ -2,12 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#232722" />
     <meta
       name="description"
       content="Learn to solve a 2×2 or 3×3 cube on a virtual cube, then finish a fresh scramble yourself."
     />
-    <title>Cube workbench</title>
+    <title>%VITE_APP_NAME%</title>
+    <link rel="canonical" href="%VITE_SITE_URL%" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:title" content="%VITE_APP_NAME%" />
+    <meta
+      property="og:description"
+      content="Learn to solve a 2×2 or 3×3 cube on a virtual cube, then finish a fresh scramble yourself."
+    />
+    <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+    <meta property="og:url" content="%VITE_SITE_URL%" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="%VITE_APP_NAME%" />
+    <meta
+      name="twitter:description"
+      content="Learn to solve a 2×2 or 3×3 cube on a virtual cube, then finish a fresh scramble yourself."
+    />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
     <script>
       try {
         var stored = localStorage.getItem("pocket-cube-theme");
@@ -20,12 +41,6 @@
         document.documentElement.dataset.theme = theme;
       } catch (e) {}
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>

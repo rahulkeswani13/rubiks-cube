@@ -4,3 +4,7 @@ dist
 dist-ssr
 *.local
 coverage
+playwright-report
+test-results
+.lighthouseci
+.env

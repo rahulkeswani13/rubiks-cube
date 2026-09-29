@@ -1,4 +1,15 @@
 import type { Lesson } from "./lessons";
+import { FOCUS } from "./cube/masks";
+import {
+  daisyCase,
+  middleLayerCase,
+  whiteCornersCase,
+  whiteCrossCase,
+  yellowCornersCase,
+  yellowCrossCase,
+  yellowEdgesCase,
+  yellowOrientCase,
+} from "./engine/caseBodies";
 
 const SEXY = "R U R' U'";
 const SEXY_THREE = `${SEXY} ${SEXY} ${SEXY}`;
@@ -27,36 +38,60 @@ export const LESSONS_3X3: Lesson[] = [
     title: "Meet the cube",
     stage: "Centers, edges, and corners",
     setupAlg: "",
-    objective: (ctx) => {
+    goal: (ctx) => {
       if (!ctx.cameraMoved) {
-        return "Orbit the cube until you have seen a corner’s three colors.";
+        return "Orbit until you have seen one corner’s three colors.";
       }
       if (!ctx.quarterDone) {
-        return "Turn the top face one quarter and watch the bottom edges.";
+        return "Turn the top one quarter and watch the bottom edges.";
       }
       if (!ctx.inverseDone) {
-        return "Turn that same face the other way — the inverse of the quarter turn.";
+        return "Turn that same face the other way.";
       }
       if (ctx.undoCount < 1) {
         return "Make one more turn, then undo it.";
       }
       return "You can orbit, turn, invert, and undo.";
     },
-    instruction: (ctx) => {
+    steps: (ctx) => {
       if (!ctx.cameraMoved) {
-        return "A 3×3 has three kinds of pieces. A center is the single sticker in the middle of a face. A face turn leaves that center on the face, so the center color names the face. An edge carries two colors. A corner carries three. Drag on the cube (not the buttons) to walk around it. Pick one corner and name its three stickers, then find the edge that shares two of them.";
+        return [
+          "A 3×3 has centers, edges, and corners.",
+          "A center is the single sticker in the middle of a face, and it names that face.",
+          "An edge carries two colors. A corner carries three.",
+          "U is top, D bottom, F front, B back, R right, and L left. The letters follow the cube after a whole-cube rotation.",
+          "A plain letter turns that face clockwise as you look straight at it. ' reverses the turn; 2 is a half turn.",
+          "Drag the cube, not the buttons. Name one corner, then find the edge that shares two of its colors.",
+        ];
       }
       if (!ctx.quarterDone) {
-        return "A quarter turn takes four edges and four corners with it. The center stays on that face.";
+        return [
+          "A quarter turn takes four edges and four corners with it.",
+          "The center stays on that face.",
+        ];
       }
       if (!ctx.inverseDone) {
-        return "The inverse is the same face, opposite direction. It puts those edges and corners back. Notation waits until the motion is clear: a letter is a clockwise quarter turn as you look at that face; ' is the other way.";
+        return [
+          "The inverse is the same face, opposite direction.",
+          "It puts those edges and corners back.",
+          "A letter is a clockwise quarter turn as you look at that face.",
+          "The ' mark means the other way.",
+        ];
       }
       if (ctx.undoCount < 1) {
-        return "Undo is not a new face turn — it removes your last turn, even if that turn was a half turn. Use the Undo control.";
+        return [
+          "Undo is not a new face turn.",
+          "It removes your last turn, even a half turn.",
+          "Use the Undo control.",
+        ];
       }
-      return "U is the face currently on top, R the face on the right, F the face toward you, and so on. 2 means a half turn. Orbiting only changes your view; it does not turn the cube.";
+      return [
+        "U and D are the top and bottom faces. F and B are front and back.",
+        "R and L are right and left.",
+        "Orbiting only changes your view. Rotate cube left or right, or flip the cube, to change which face the letters name.",
+      ];
     },
+    why: "Centers stay on their faces, so the center color names the face while edges and corners travel.",
     look: {
       ask: "Do the bottom edges move?",
       saw: "The bottom edges stayed put.",
@@ -65,7 +100,7 @@ export const LESSONS_3X3: Lesson[] = [
       ctx.cameraMoved && ctx.quarterDone && ctx.inverseDone && ctx.undoCount > 0,
     hints: {
       concept:
-        "Centers name the faces. Edges have two colors, corners have three. Drag to change the view; the colored buttons change the cube.",
+        "Centers name the faces. Edges have two colors, corners have three. Drag to change the view; the face-letter buttons change the cube.",
       target:
         "Find any corner and list its three colors, then turn the top, turn it the other way, then Undo.",
       demo: {
@@ -77,20 +112,57 @@ export const LESSONS_3X3: Lesson[] = [
     },
   },
   {
-    id: "white-cross",
+    id: "daisy",
     order: 2,
+    title: "Build the daisy",
+    stage: "Four white petals around yellow",
+    setupAlg: "x2 F2 R2 B2",
+    focus: FOCUS.whiteCross,
+    newCase: daisyCase,
+    sequences: [{ label: "Lift a petal", moves: ["L2"] }],
+    goal: () => "Put all four white edges around the yellow center on top.",
+    steps: () => [
+      "Keep yellow on top and white underneath. Find an edge with a white sticker.",
+      "White facing down? Turn U to clear its landing spot, then turn that side twice.",
+      "White facing sideways? Use a side quarter turn to bring the edge to the bottom or middle.",
+      "Lift it with white facing up. Turn U to move each finished petal aside.",
+      "Stop when four white petals surround yellow. Their side colors need not match yet.",
+    ],
+    why: "The daisy gathers white edges where you can see and line them up for the cross.",
+    complete: (ctx) => ctx.flags.daisy === true,
+    hints: {
+      concept: "A petal is a white edge on top with white facing up. Corners do not count.",
+      target: "Fill the four top edge spots around yellow. Move a petal aside before lifting another.",
+      demo: {
+        setup: "x2 F2 R2 B2",
+        alg: "L2",
+        caption: "Three white petals are already up. L2 lifts the last white edge beside the yellow center.",
+      },
+    },
+  },
+  {
+    id: "white-cross",
+    order: 3,
     title: "White cross",
     stage: "Four white edges, matching sides",
     setupAlg: "L2 B2 R2 F2 x2",
     preserve: ["whiteCross"],
-    objective: () =>
-      "Bring the four white edges onto the white face so each edge’s other color matches the center beside it.",
-    instruction: () =>
-      "Ignore corners for now. A white edge belongs on the white face, and its second sticker must match the center of the side it sits on. White stickers in a plus sign are not enough if the sides disagree. One way there: park the white edges on the yellow face with white facing out, turn the yellow face until an edge’s side color matches a center, then give that side a half turn. This cube opens with yellow on top and that daisy already lined up. White is on the bottom.",
+    counter: "white-cross",
+    focus: FOCUS.whiteCross,
+    newCase: whiteCrossCase,
+    sequences: [{ label: "Drop the edges", moves: ["B2", "R2", "F2", "L2"] }],
+    goal: () => "Match each petal's side color, then drop it to the white face.",
+    steps: () => [
+      "Keep yellow on top and white underneath. Start with four white petals around yellow.",
+      "Turn U until one petal's side color matches the center on that side.",
+      "Turn that matching side twice to drop the petal onto white underneath.",
+      "Repeat for each petal. Stop when all four white edges match their side centers.",
+    ],
+    why: "A half turn drops a matched white edge from the yellow face onto white.",
     complete: (ctx) => ctx.flags.whiteCross,
     hints: {
       concept:
-        "Judge the cross from the side colors, not from a white plus facing the camera.",
+        "Match the petal to its side center before turning that side twice. A white plus alone is incomplete.",
       target:
         "Each white edge’s second color has to sit next to the center of that same color.",
       demo: {
@@ -103,40 +175,60 @@ export const LESSONS_3X3: Lesson[] = [
   },
   {
     id: "white-corners",
-    order: 3,
+    order: 4,
     title: "White corners",
     stage: "White face and matching sides",
-    setupAlg: SEXY_THREE,
+    setupAlg: `x2 ${SEXY_THREE}`,
     preserve: ["whiteCross"],
-    objective: () =>
-      "Keep the white cross. Seat the four white corners so each side of that layer is one color.",
-    instruction: () =>
-      "The cross stays the ruler. A white corner belongs between the two side centers that match its other colors. Hold that slot at the top-right of the face toward you and repeat R U R' U' until the corner sits there with white facing the white center. The cross comes apart in the middle of the trigger and returns when the corner is in. Stop when white is a full face and the side colors of that layer match all the way around.",
+    counter: "white-corners",
+    focus: FOCUS.whiteCorners,
+    newCase: whiteCornersCase,
+    sequences: [{ label: "Seat a corner", moves: ["R", "U", "R'", "U'"] }],
+    goal: () => "Keep the white cross. Seat the four white corners so each side is one color.",
+    steps: () => [
+      "The cross stays the ruler.",
+      "A white corner belongs between the two side centers that match its other colors.",
+      "Turn U to put that corner above its front bottom-right home slot.",
+      "Hold the home slot at front bottom-right. Repeat R U R' U' until the corner is seated.",
+      "If a white corner is stuck below in the wrong slot, use the trigger to lift it first.",
+    ],
+    why: "Each repeat turns the corner in the working slot. Stop when white is a full face and the side colors match all the way around.",
     complete: (ctx) => ctx.flags.whiteLayer,
     hints: {
       concept:
-        "The trigger lifts a corner and turns it. Repeating it walks that corner until white faces up and the sides agree. A broken cross mid-trigger is part of the motion.",
+        "Keep white underneath. The trigger lifts and turns a corner above its home slot. Judge it after each full repeat.",
       target:
-        "Working slot: top-right of the front face. Trigger: R U R' U', repeated until the cross is back and the corner matches.",
+        "Home slot: front bottom-right, under the corner's two matching side centers. Repeat R U R' U'.",
       demo: {
-        setup: SEXY_THREE,
+        setup: `x2 ${SEXY_THREE}`,
         alg: SEXY_THREE,
         caption:
-          "The same four moves, three times. Watch the cross break and return as the white corners settle. This example’s other pieces were already home, so the cube finishes; your goal is the white layer.",
+          "The same four moves, three times. Watch the white corner settle underneath. This example finishes the cube; your goal is the white layer.",
       },
     },
   },
   {
     id: "middle-layer",
-    order: 4,
+    order: 5,
     title: "Middle layer",
     stage: "Edges between the centers",
     setupAlg: MIDDLE_SETUP,
     preserve: ["whiteLayer"],
-    objective: () =>
-      "Keep the white layer on the bottom. Fill the four middle edges so each one matches the two centers it touches.",
-    instruction: () =>
-      "This lesson opens with white on the bottom. Leave it there; top turns move the yellow face and do not touch the white layer. Find an edge on top that has no yellow. Turn the top until its side sticker matches the center of the face you are looking at. If it belongs in the right-hand slot, do U R U' R' U' F' U F. If it belongs on the left, do the mirror U' L' U L U F U' F'. The white layer can look wrong for a moment. An edge can sit in its slot and still be flipped, so both colors have to match the centers beside it. It is done when every middle edge agrees with both centers beside it.",
+    counter: "middle-layer",
+    focus: FOCUS.middleLayer,
+    newCase: middleLayerCase,
+    sequences: [
+      { label: "Right", moves: ["U", "R", "U'", "R'", "U'", "F'", "U", "F"] },
+      { label: "Left", moves: ["U'", "L'", "U", "L", "U", "F", "U'", "F'"] },
+    ],
+    goal: () => "Fill the four middle edges. Keep the white layer on the bottom.",
+    steps: () => [
+      "Find a top edge with no yellow on it.",
+      "Turn the top until its front color matches the front center.",
+      "Its top color says where it goes. Right: U R U' R' U' F' U F. Left: U' L' U L U F U' F'.",
+      "An edge stuck in its slot the wrong way? Run either sequence there to pop it out, then repeat step 1.",
+    ],
+    why: "Each sequence lifts the slot's corner out of the way, drops the edge in, and puts the corner back. The white layer breaks for a moment and returns.",
     complete: (ctx) => ctx.flags.middleLayer,
     hints: {
       concept:
@@ -153,15 +245,23 @@ export const LESSONS_3X3: Lesson[] = [
   },
   {
     id: "yellow-cross",
-    order: 5,
+    order: 6,
     title: "Yellow cross",
     stage: "Yellow edges facing up",
     setupAlg: YELLOW_CROSS_SETUP,
     preserve: ["whiteLayer", "middleLayer"],
-    objective: () =>
-      "Keep the first two layers. Turn the yellow edges so yellow faces up, even if those edges are in the wrong seats.",
-    instruction: () =>
-      "White stays on the bottom. You are only turning yellow edges, not placing them. A yellow cross does not mean those edges already sit between the matching side centers. Look at the yellow face: a dot, an L, or a line of yellow edge stickers. Hold the line flat (left to right). If you see an L, hold it in the back-left. Then do F R U R' U' F'. Check again. A cross can take a second pass. Corners do not have to look right yet.",
+    counter: "yellow-cross",
+    focus: FOCUS.yellowEdges,
+    newCase: yellowCrossCase,
+    sequences: [{ label: "Flip edges", moves: ["F", "R", "U", "R'", "U'", "F'"] }],
+    goal: () => "Turn the yellow edges so yellow faces up. Seats can wait.",
+    steps: () => [
+      "You are turning yellow edges, not placing them.",
+      "Hold a line flat, left to right. Hold an L in the back-left. A dot can face any way.",
+      "Do F R U R' U' F', then check again.",
+      "A cross can take a second pass. Corners can still look wrong.",
+    ],
+    why: "The sequence flips yellow edges. It does not promise that their side colors already match.",
     complete: (ctx) => ctx.flags.yellowCross,
     hints: {
       concept:
@@ -178,21 +278,30 @@ export const LESSONS_3X3: Lesson[] = [
   },
   {
     id: "yellow-edges",
-    order: 6,
+    order: 7,
     title: "Yellow edges",
     stage: "Cross edges in the right seats",
     setupAlg: YELLOW_EDGES_SETUP,
     preserve: ["whiteLayer", "middleLayer", "yellowCross"],
-    objective: () =>
-      "Keep the yellow cross. Cycle the yellow edges until each one matches the side center underneath it.",
-    instruction: () =>
-      "The cross can be aimed the wrong way around the yellow face. Turn the top until as many side colors as possible already match. Then cycle the ones that don’t: R2 U R U R' U' R' U' R' U R'. That walks three edges, keeps the cross a cross, and leaves corners where they were. If one edge is still out, turn the top and run it again. Done when every yellow edge’s side color matches the center below it.",
+    counter: "yellow-edges",
+    focus: FOCUS.yellowEdges,
+    newCase: yellowEdgesCase,
+    sequences: [{ label: "Cycle edges", moves: ["R2", "U", "R", "U", "R'", "U'", "R'", "U'", "R'", "U", "R'"] }],
+    goal: () => "Keep the yellow cross. Match each yellow edge to the center below it.",
+    steps: () => [
+      "Turn U and compare all four yellow edge side colors with their centers.",
+      "Hold one matching edge at the back. If none match, run the cycle once and check again.",
+      "The other three edges move front → left → right → front.",
+      "Cycle: R2 U R U R' U' R' U' R' U R'. Recheck after the full sequence.",
+      "Turn U to align the layer and repeat until all four sides match.",
+    ],
+    why: "The cycle walks three yellow edges and leaves the cross facing up.",
     complete: (ctx) => ctx.flags.yellowEdges,
     hints: {
       concept:
         "You are permuting edges that are already flipped the right way. A top turn before the cycle chooses which three move.",
       target:
-        "Align what you can with a top turn, then R2 U R U R' U' R' U' R' U R'.",
+        "Keep one matched yellow edge at the back. Cycle the other three, then align U and check again.",
       demo: {
         setup: YELLOW_EDGES_SETUP,
         alg: YELLOW_EDGES,
@@ -203,21 +312,29 @@ export const LESSONS_3X3: Lesson[] = [
   },
   {
     id: "yellow-corners",
-    order: 7,
+    order: 8,
     title: "Yellow corners",
     stage: "Right slots, any twist",
     setupAlg: YELLOW_CORNERS_SETUP,
     preserve: ["whiteLayer", "middleLayer", "yellowEdges"],
-    objective: () =>
-      "Keep the yellow edges in place. Put each yellow corner in the slot whose two side colors match, ignoring twist.",
-    instruction: () =>
-      "A corner can sit in the right slot with yellow facing a side. Ask only whether this corner’s other two colors match the two side centers of this slot. The cycle U R U' L' U R' U' L walks three corners and leaves the edges where they are. If the corners are still in the wrong slots, turn only the yellow face and run the cycle again. Twist is the next lesson.",
+    counter: "yellow-corners",
+    focus: FOCUS.yellowCorners,
+    newCase: yellowCornersCase,
+    sequences: [{ label: "Cycle corners", moves: ["U", "R", "U'", "L'", "U", "R'", "U'", "L"] }],
+    goal: () => "Put each yellow corner in the slot that matches its side colors.",
+    steps: () => [
+      "Ignore which way yellow points.",
+      "Ask whether its three colors belong between the centers around that slot.",
+      "Hold one correctly placed corner at front top-right. If none is placed, cycle once from any angle.",
+      "Cycle: U R U' L' U R' U' L. Recheck slots; yellow can still face sideways.",
+    ],
+    why: "The cycle walks three corners and leaves the yellow edges where they are.",
     complete: (ctx) => ctx.flags.yellowPlaced,
     hints: {
       concept:
         "Place and twist are different jobs. A corner can sit in the right doorway with yellow facing the side.",
       target:
-        "Match each yellow corner to the pair of side colors already set under that slot. Cycle: U R U' L' U R' U' L.",
+        "Keep one correctly placed corner at front top-right. Cycle the others until every corner has its home slot.",
       demo: {
         setup: YELLOW_CORNERS_SETUP,
         alg: YELLOW_CORNERS,
@@ -228,15 +345,23 @@ export const LESSONS_3X3: Lesson[] = [
   },
   {
     id: "yellow-orient",
-    order: 8,
+    order: 9,
     title: "Twist corners",
     stage: "Yellow facing up",
     setupAlg: YELLOW_TWIST_SETUP,
     preserve: ["whiteLayer", "middleLayer", "yellowEdges", "yellowPlaced"],
-    objective: () =>
-      "Twist each yellow corner in its slot until the whole cube is solved.",
-    instruction: () =>
-      "A corner can be in the right slot with yellow pointing the wrong way. Hold an unsolved yellow corner at the top-right of the face toward you and repeat R' D' R D until that yellow sticker faces up. The white layer will look shredded in the middle of the trigger; do not judge success from an in-between turn. Then turn only the yellow layer to bring the next twisted corner into that working slot. When the last corner is oriented, the layers line up. The cube is done only when every face is a solid color, from any camera angle.",
+    counter: "yellow-orient",
+    newCase: yellowOrientCase,
+    sequences: [{ label: "Twist", moves: ["R'", "D'", "R", "D"] }],
+    goal: () => "Twist each yellow corner in its slot until every face is one color.",
+    steps: () => [
+      "Hold a twisted yellow corner at the front top-right.",
+      "Repeat R' D' R D until yellow faces up.",
+      "Finish each R' D' R D repeat, even while white looks broken.",
+      "Turn only U to bring the next twisted corner to front top-right. Keep the cube facing you.",
+      "After the last twist, turn U until the side colors line up.",
+    ],
+    why: "The trigger twists one corner in place. A yellow-face turn selects the next corner. Do not turn the whole cube over between repeats.",
     complete: (ctx) => ctx.flags.solved,
     hints: {
       concept:
@@ -253,19 +378,36 @@ export const LESSONS_3X3: Lesson[] = [
   },
   {
     id: "solve",
-    order: 9,
-    title: "Independent solve",
-    stage: "A fresh scramble, no lesson hints",
+    order: 10,
+    title: "Full solve",
+    stage: "Practice with reference or try independently",
     setupAlg: "",
     independent: true,
-    objective: (ctx) =>
+    goal: (ctx) =>
       ctx.attemptOpen
-        ? "Solve this scramble. Lesson hints and demonstrations stay hidden until you end the attempt."
-        : "Start an attempt to solve a new scramble without lesson-specific help.",
-    instruction: (ctx) =>
+        ? "Solve this scramble without the lesson hints."
+        : ctx.solveMode === "practice"
+          ? "Solve this scramble with the full-solve reference when you need it."
+        : "Practice with the reference, or start an independent attempt.",
+    steps: (ctx) =>
       ctx.attemptOpen
-        ? "Orbit, zoom, turn, undo, and restart are still yours. The notation strip is a memory aid, not a next-move coach. You may end the attempt to return to the lessons. Ending does not count as an unaided solve."
-        : "When you start, a new legal scramble is loaded and the hint panel hides. Completing the cube during an open attempt is the goal of this course.",
+        ? [
+            "Orbit, zoom, turn, undo, and restart are still yours.",
+            "The notation strip is a memory aid, not a next-move coach.",
+            "You may end the attempt and return to the lessons.",
+            "Ending does not count as an unaided solve.",
+          ]
+        : ctx.solveMode === "practice"
+          ? [
+              "Open the full-solve reference below whenever you need a stage reminder.",
+              "Keep this same cube through all eight stages. Restart returns to this scramble.",
+              "A practice solve does not award independent graduation.",
+            ]
+        : [
+            "Practice with reference shows the full beginner sequence beside a fresh scramble.",
+            "Independent attempt hides the reference and counts when you solve that scramble.",
+          ],
+    why: "Practice builds recall; an independent attempt checks whether you can solve without guidance.",
     complete: (ctx) => ctx.attemptOpen && ctx.flags.solved,
     hints: {
       concept:
