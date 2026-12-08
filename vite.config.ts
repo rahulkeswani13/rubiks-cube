@@ -124,7 +124,7 @@ function omitEmptySiteUrl(): Plugin {
       order: "post",
       handler(html) {
         return html
-          .replace(/%VITE_APP_NAME%/g, "Cube workbench")
+          .replace(/%VITE_APP_NAME%/g, "Rubik’s Cube Workbench")
           .replace(/\n\s*<link rel="canonical" href="(?:|%VITE_SITE_URL%)" \/>/g, "")
           .replace(/\n\s*<meta property="og:url" content="(?:|%VITE_SITE_URL%)" \/>/g, "")
           .replace(/%VITE_SITE_URL%\/?/g, "/");

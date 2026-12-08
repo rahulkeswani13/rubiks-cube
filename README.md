@@ -1,38 +1,61 @@
-# Cube workbench
+# Rubik’s Cube Workbench
 
-Learn a 2×2 or a 3×3 on the cube itself, then time a fresh scramble. Every step checks the virtual cube. There is no video to pause, and there is no account. Progress stays in this browser.
+Learn to solve a 2×2 or 3×3 on an interactive cube, then time yourself on a fresh scramble. The workbench is free and saves lesson progress and solve history in your browser.
 
-![Learn page, on the white cross](docs/screenshot.png)
+[Open the live workbench](https://rubiks-cube-sable.vercel.app/)
 
-What is different here:
+## Learn
 
-- Lessons play out on the cube, not in a video. Hints stay hidden until you ask.
-- Swipes, the keyboard, and the turn pad all turn the same cube.
-- The last 3×3 lesson offers a reference-assisted full solve before an independent attempt. Solve mode times you and keeps best and average of 5 in the browser.
+Follow guided lessons that check the cube as you turn it. The 3×3 course teaches the daisy before the white cross and ends with a reference-assisted full solve and an independent attempt. Concept, target, and example hints stay hidden until you ask for them.
 
-The cube, the turns, and the 3D view come from [cubing.js](https://js.cubing.net/) (`cubing@0.63.6`, MPL-2.0 OR GPL-3.0-or-later). This site depends on that package unmodified and does not relicense it. The rest of this repository is MIT. See [LICENSE](LICENSE).
+Turn the cube with swipes, keyboard shortcuts, or the on-screen turn pad. In Learn mode, you can also rotate or flip the whole cube to follow the lesson from a different angle.
 
-## Run it
+![The 2×2 Meet the cube lesson with a virtual cube and turn controls](docs/meet-2x2.png)
+
+*Meet the 2×2 and learn how its corner stickers move together.*
+
+![The 3×3 White Cross lesson with white petals around the yellow center](docs/screenshot.png)
+
+*Match the white petals to their side centers to build the 3×3 white cross.*
+
+![The Yellow Cross lesson with dot, L, and line diagrams](docs/yellow-cross.png)
+
+*Use the diagrams to recognize and orient dot, L, and line patterns.*
+
+![A scrambled 3×3 beside the expanded full-solve reference](docs/full-solve.png)
+
+*Open the stage-by-stage reference without changing the practice scramble.*
+
+## Solve
+
+Practice on fresh 2×2 or 3×3 scrambles. Optional inspection gives you time to plan. The timer starts on your first move and stops when the cube is solved. The workbench tracks your best time and average of five for each cube size.
+
+![A scrambled 3×3 with the timer, inspection button, and timing statistics](docs/solve.png)
+
+*Time a fresh scramble and track your best time and average of five.*
+
+## Run locally
+
+Use Node.js 22.12 or later.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-`npm test` checks the lesson rules, the timer, and the stats. `npm run lint` checks the source. `npm run build` writes the static site to `dist`.
+Run `npm test` for unit tests, `npm run lint` for lint checks, and `npm run build` for the production build in `dist`.
 
-Optional env vars, also set on the host:
-
-- `VITE_APP_NAME` — the wordmark. Defaults to `Cube workbench`.
-- `VITE_SITE_URL` — the public origin, used for links and the share image. After you set it, run `npm run og` to refresh `public/og.png`.
+`VITE_APP_NAME` sets the app wordmark and defaults to `Rubik’s Cube Workbench`. `VITE_SITE_URL` sets the public origin used by site links and the share image. To regenerate `public/og.png`, build the site and run `npm run og` with Chrome installed.
 
 ## Deploy
 
-On Vercel, import this repo and choose the Vite framework. Set `VITE_APP_NAME` and `VITE_SITE_URL`, then deploy. The build command is `npm run build` and the output directory is `dist`.
+Import the repository as a Vite project on Vercel. Use `npm run build` as the build command and `dist` as the output directory. Set `VITE_SITE_URL` to the production URL and `VITE_APP_NAME` to your preferred wordmark.
+
+## License
+
+The workbench is built with React, TypeScript, and Vite. The cube, turn engine, and 3D view use the unmodified [cubing.js](https://js.cubing.net/) package (`cubing@0.63.6`, MPL-2.0 OR GPL-3.0-or-later). This repository’s own code is MIT-licensed. See [LICENSE](LICENSE).
 
 ## Roadmap
 
-- A Bluetooth smart cube, through `cubing/bluetooth`.
-- More puzzles, still on the same table.
-
-Not planned: accounts, sync, leaderboards, or a backend.
+- Bluetooth smart-cube support through `cubing/bluetooth`.
+- More puzzles on the same workbench.

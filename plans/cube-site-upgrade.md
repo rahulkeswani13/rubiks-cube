@@ -127,7 +127,7 @@ flowchart TD
 ```
 
 File layout: create new files and split the existing ones as needed.
-- `src/brand.ts`: `APP_NAME`, `TAGLINE`, and `SITE_URL`, read from `import.meta.env.VITE_APP_NAME` / `VITE_SITE_URL`, with the fallbacks `"Cube workbench"` and `""`. Nothing else may hard-code the name.
+- `src/brand.ts`: `APP_NAME`, `TAGLINE`, and `SITE_URL`, read from `import.meta.env.VITE_APP_NAME` / `VITE_SITE_URL`, with the fallbacks `"Rubik’s Cube Workbench"` and `""`. Nothing else may hard-code the name.
 - `src/app/router.ts`: a tiny History API router (no dependency). Routes:
   - `/`: Welcome for first-time visitors. Returning visitors are redirected to the route stored under the localStorage key `cube-last-route-v1`.
   - `/learn/:size/:lessonId?`: `size` is `2x2` or `3x3`. A missing or unknown lesson falls back to the stored last lesson, then the first lesson.

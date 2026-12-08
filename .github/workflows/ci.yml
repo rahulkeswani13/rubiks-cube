@@ -8,7 +8,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      VITE_APP_NAME: "Cube workbench"
+      VITE_APP_NAME: "Rubik’s Cube Workbench"
       VITE_SITE_URL: ""
     steps:
       - uses: actions/checkout@v4

@@ -1,6 +1,6 @@
 {
-  "name": "Cube workbench",
-  "short_name": "Cube workbench",
+  "name": "Rubik’s Cube Workbench",
+  "short_name": "Rubik’s Cube",
   "theme_color": "#232722",
   "background_color": "#232722",
   "display": "standalone",

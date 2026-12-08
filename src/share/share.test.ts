@@ -3,14 +3,14 @@ import { graduationShareText, solveShareText, xPostUrl } from "./share";
 
 describe("share text", () => {
   test("a solve names the time, the moves, and the app", () => {
-    expect(solveShareText("3×3", "1:42.37", 87, "Cube workbench")).toBe(
-      "I solved a 3×3 in 1:42.37 (87 moves) on Cube workbench",
+    expect(solveShareText("3×3", "1:42.37", 87, "Rubik’s Cube Workbench")).toBe(
+      "I solved a 3×3 in 1:42.37 (87 moves) on Rubik’s Cube Workbench",
     );
   });
 
   test("graduation names the size and the app", () => {
-    expect(graduationShareText("3×3", "Cube workbench")).toBe(
-      "I just learned to solve a 3×3 on Cube workbench. It checks every step on the cube itself.",
+    expect(graduationShareText("3×3", "Rubik’s Cube Workbench")).toBe(
+      "I just learned to solve a 3×3 on Rubik’s Cube Workbench. It checks every step on the cube itself.",
     );
   });
 
